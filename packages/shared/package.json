@@ -1,0 +1,23 @@
+{
+  "name": "@on-muhasebe/shared",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "decimal.js": "10.6.0",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
+  }
+}

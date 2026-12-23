@@ -1,0 +1,74 @@
+# Yerel geliştirme servisleri. Portlar yalnızca bu bilgisayardan erişilebilir.
+name: on-muhasebe
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: on_muhasebe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env dosyasi eksik}
+      APP_MIGRATOR_PASSWORD: ${APP_MIGRATOR_PASSWORD:?.env dosyasi eksik}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?.env dosyasi eksik}
+    ports: ['127.0.0.1:5432:5432']
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP: ilk kurulumdaki geçici sunucu yalnızca soket dinler, erken "hazır" görünmez.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'on_muhasebe']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?.env dosyasi eksik}
+    # noeviction: BullMQ işleri bellek dolunca sessizce silinmemeli.
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?.env dosyasi eksik}
+      - --appendonly
+      - 'yes'
+      - --maxmemory-policy
+      - noeviction
+    ports: ['127.0.0.1:6379:6379']
+    volumes: [redis-data:/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    command:
+      - server
+      - -dir=/data
+      - -ip=127.0.0.1
+      - -ip.bind=0.0.0.0
+      - -volume.max=0
+      - -master.volumeSizeLimitMB=256
+      - -s3
+      - -s3.port.iceberg=0
+      - -s3.port.lance=0
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?.env dosyasi eksik}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?.env dosyasi eksik}
+      S3_BUCKET: ${S3_BUCKET:?.env dosyasi eksik}
+    ports: ['127.0.0.1:8333:8333']
+    volumes:
+      - s3-data:/data
+      - ./docker/s3/ensure-bucket.sh:/ensure-bucket.sh:ro
+    healthcheck:
+      # Bucket yoksa oluşturur; bucket hazır olmadan servis "healthy" olmaz.
+      test: ['CMD', 'sh', '/ensure-bucket.sh']
+      interval: 5s
+      timeout: 15s
+      retries: 20
+
+volumes:
+  postgres-data:
+  redis-data:
+  s3-data:

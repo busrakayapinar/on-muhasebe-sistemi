@@ -1,0 +1,48 @@
+{
+  "name": "@on-muhasebe/api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "lint": "eslint .",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@nestjs/common": "11.2.15",
+    "@nestjs/config": "4.0.4",
+    "@nestjs/core": "11.2.15",
+    "@nestjs/platform-express": "11.2.15",
+    "@nestjs/swagger": "11.4.8",
+    "@on-muhasebe/shared": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "ioredis": "6.2.0",
+    "nestjs-pino": "5.3.2",
+    "pg": "8.23.1",
+    "pino": "10.4.0",
+    "pino-http": "11.0.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "11.0.24",
+    "@nestjs/schematics": "11.1.0",
+    "@nestjs/testing": "11.2.15",
+    "@swc/core": "1.16.32",
+    "@types/express": "5.0.6",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "7.2.1",
+    "drizzle-kit": "0.31.11",
+    "supertest": "7.3.2",
+    "typescript": "5.6.3",
+    "unplugin-swc": "2.0.0",
+    "vite": "7.3.8",
+    "vitest": "5.1.2"
+  }
+}

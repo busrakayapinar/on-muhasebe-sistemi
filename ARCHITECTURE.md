@@ -12,9 +12,9 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 | **State & Veri Çekme** | TanStack Query + React Hook Form + Zod | Zod v3 | Frontend/Backend ortak şema doğrulama, cache yönetimi |
 | **Backend API** | NestJS + TypeScript (Modüler Monolit) | NestJS 11 | Katı modül sınırları, Guard/Interceptor mimarisi, kolay test |
 | **Veritabanı** | PostgreSQL | PostgreSQL 17 | ACID transaction, `NUMERIC(19,4)`, native Row-Level Security (RLS) |
-| **ORM & Migration** | Drizzle ORM + Drizzle Kit | Drizzle latest | Sıfır runtime şişkinliği, saf SQL kontrolü, hızlı tip çıkarımı |
+| **ORM & Migration** | Drizzle ORM + Drizzle Kit | Drizzle ORM 0.45.4 / Kit 0.31.11 (ADR-004) | Sıfır runtime şişkinliği, saf SQL kontrolü, hızlı tip çıkarımı |
 | **Kuyruk & Cache** | Redis + BullMQ | Redis 7.x | OCR, PDF/Excel rapor, toplu import ve webhook işleri |
-| **Dosya Depolama** | MinIO (Yerel) / AWS S3 veya Cloudflare R2 (Prod) | S3 API Uyumlu | Private bucket, 5 dk süreli imzalı URL (presigned URL) |
+| **Dosya Depolama** | SeaweedFS (Yerel, ADR-004) / AWS S3 veya Cloudflare R2 (Prod) | S3 API Uyumlu | Private bucket, 5 dk süreli imzalı URL (presigned URL) |
 | **OCR & AI Worker** | Python FastAPI mikro-worker | Python 3.12 + FastAPI | Belge ön işleme, OCR adaptörü, güven skoru hesaplama |
 | **Kimlik & Oturum** | Kendi Auth Modülümüz (Argon2id + HttpOnly Cookie + TOTP MFA) | RFC 6238 TOTP | Tam tenant/oturum kontrolü, dış bağımlılık riski yok |
 | **Gözlemlenebilirlik** | Pino (Structured JSON Log) + OpenTelemetry + Sentry | OTel standardı | Maskelenmiş hassas veri, dağıtık izleme |

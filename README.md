@@ -44,8 +44,44 @@ Finans_SaaS_Antigravity_V2/
         └── 000-adr-sablonu.md
 ```
 
-## Hızlı Başlangıç (3 Adım)
+## Yerel Kurulum
 
-1. ZIP'i çıkarın ve `Finans_SaaS_Antigravity_V2` klasörünü **Antigravity IDE** ile açın.
-2. `git init` ile repoyu başlatın ve ilk commit'i alın.
-3. `ANTIGRAVITY_WORKFLOW.md` içindeki **Faz 1 Başlangıç Promptunu** kopyalayıp Antigravity'ye verin.
+Gerekenler: Node.js 22.12+ (önerilen 26), pnpm 9.15.9, Docker Desktop, Python 3.12.
+
+> Projeyi OneDrive gibi eşitlenen bir klasöre koymayın; paket dosyaları yavaşlık ve kilitlenme yaratır.
+
+```powershell
+Copy-Item .env.example .env
+pnpm install --frozen-lockfile
+docker compose up -d --wait
+pnpm db:migrate
+pnpm dev
+```
+
+| Adres | Ne |
+|---|---|
+| http://localhost:3000 | Web (İngilizce: `/en`) |
+| http://localhost:3001/api/v1/health | API sağlık kontrolü |
+| http://localhost:3001/api/docs | API belgesi (production'da kapalı) |
+
+Kontroller: `pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build`.
+
+Servisleri durdurmak için `docker compose down` yeterlidir; veriler korunur.
+
+Belge servisinin testleri:
+
+```powershell
+python -m venv services/ocr-worker/.venv
+services/ocr-worker/.venv/Scripts/python -m pip install -r services/ocr-worker/requirements-dev.txt
+services/ocr-worker/.venv/Scripts/python -m pytest services/ocr-worker
+```
+
+## Kod Yapısı
+
+```text
+apps/web               Next.js arayüzü
+apps/api               NestJS API; modüller yalnızca index.ts üzerinden birbirine erişir
+packages/shared        Ortak Zod şemaları, para yardımcıları, sabitler
+services/ocr-worker    Python belge servisi
+docker/                Yerel servislerin kurulum betikleri
+```

@@ -1,0 +1,20 @@
+{
+  "App": {
+    "name": "Ön Muhasebe",
+    "description": "Bookkeeping and financial tracking"
+  },
+  "Layout": {
+    "skipToContent": "Skip to content",
+    "language": "Language",
+    "localeName": "{locale, select, tr {Türkçe} en {English} other {}}"
+  },
+  "Home": {
+    "title": "The app is installed",
+    "description": "Sign-in and the accounting sections will appear here in later stages."
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "description": "The address may have changed or the page may have been removed.",
+    "action": "Back to home"
+  }
+}

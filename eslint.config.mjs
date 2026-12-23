@@ -1,0 +1,39 @@
+import js from '@eslint/js';
+import next from '@next/eslint-plugin-next';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+import { moduleBoundaries } from './tools/eslint/module-boundaries.mjs';
+
+export default tseslint.config(
+  { ignores: ['**/dist/**', '**/.next/**', '**/.venv/**', '**/next-env.d.ts'] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+  {
+    languageOptions: { globals: globals.node },
+    rules: {
+      'no-console': 'error',
+      // Para hesabında kayan nokta yasak: Decimal yardımcıları kullanılmalı.
+      'no-restricted-globals': ['error', 'parseFloat'],
+      'no-restricted-properties': ['error', { object: 'Number', property: 'parseFloat' }],
+    },
+  },
+  {
+    files: ['apps/api/src/**/*.ts'],
+    plugins: { local: { rules: { 'module-boundaries': moduleBoundaries } } },
+    rules: { 'local/module-boundaries': 'error' },
+  },
+  {
+    files: ['apps/web/**/*.{ts,tsx}'],
+    plugins: { '@next/next': next, 'react-hooks': reactHooks },
+    languageOptions: { globals: globals.browser },
+    settings: { next: { rootDir: 'apps/web' } },
+    rules: {
+      ...next.configs.recommended.rules,
+      ...next.configs['core-web-vitals'].rules,
+      '@next/next/no-html-link-for-pages': 'off',
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'error',
+    },
+  },
+);

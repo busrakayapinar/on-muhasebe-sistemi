@@ -1,0 +1,30 @@
+# Sırlar: yalnızca örnek dosya repoya girer
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Bağımlılık ve derleme çıktıları
+node_modules/
+.pnpm-store/
+dist/
+.next/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Yerel
+*.log
+.DS_Store
+Thumbs.db
+.claude/settings.local.json

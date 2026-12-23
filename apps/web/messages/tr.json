@@ -1,0 +1,20 @@
+{
+  "App": {
+    "name": "Ön Muhasebe",
+    "description": "Ön muhasebe ve finansal takip"
+  },
+  "Layout": {
+    "skipToContent": "İçeriğe geç",
+    "language": "Dil",
+    "localeName": "{locale, select, tr {Türkçe} en {English} other {}}"
+  },
+  "Home": {
+    "title": "Uygulama kuruldu",
+    "description": "Giriş ekranı ve muhasebe bölümleri sonraki aşamalarda burada yer alacak."
+  },
+  "NotFound": {
+    "title": "Sayfa bulunamadı",
+    "description": "Adres değişmiş veya sayfa kaldırılmış olabilir.",
+    "action": "Ana sayfaya dön"
+  }
+}

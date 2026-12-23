@@ -87,6 +87,7 @@ Tüm hatalar aynı dört alanı taşır:
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Aynı anahtar, farklı istek |
 | 429 | `RATE_LIMITED` | `Retry-After` başlığıyla |
 | 500 | `INTERNAL_ERROR` | Beklenmeyen hata |
+| 503 | `SERVICE_UNAVAILABLE` | Veritabanı veya Redis erişilemez |
 
 Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdırılmaz.
 
