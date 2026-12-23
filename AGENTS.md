@@ -22,3 +22,4 @@ Sen çok kiracılı (multi-tenant) bir Ön Muhasebe ve Finansal Takip SaaS platf
 3. **Uygula:** Yalnızca onaylanan mikro-görevi kodla.
 4. **Doğrula:** `lint`, `type-check`, `unit/integration` testlerini ve `build` komutunu çalıştır. Başarısız testi gizleme veya zayıflatma.
 5. **Kapat:** İlgili `faz-XX.md` dosyasındaki `[ ]` kutucuğunu `[x]` yap ve bir sonraki adıma geç.
+6. **Kaydet & Gönder:** Faz bitip testleri geçince, ayrıca sormadan commit al ve `origin` tanımlıysa GitHub'a push et (kullanıcının kalıcı isteği). Önce sır/`.env` kontrolü yap; testler başarısızsa push etme; force push yapma.
