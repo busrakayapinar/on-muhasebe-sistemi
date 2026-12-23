@@ -3,24 +3,24 @@
 > Bu belge teknik güvenlik ve uyumluluk kontrol listesidir. Hukuki ve mali müşavirlik onayı gerektiren maddeler `[UZMAN ONAYI]` etiketiyle işaretlenmiştir.
 
 ## 1. Çok Kiracılı (Multi-Tenant) İzolasyon
-- [ ] JWT/Session içindeki `user_id` üzerinden sunucu tarafında `tenant_id` ve `company_id` üyelik doğrulaması yapılıyor.
-- [ ] PostgreSQL tablolarında `ENABLE ROW LEVEL SECURITY` ve `FORCE ROW LEVEL SECURITY` aktif.
-- [ ] Drizzle ORM sorguları `withTenantContext(tenantId, async (tx) => ...)` sarmalayıcısı dışında çalıştırılamıyor.
+- [x] JWT/Session içindeki `user_id` üzerinden sunucu tarafında `tenant_id` ve `company_id` üyelik doğrulaması yapılıyor.
+- [x] PostgreSQL tablolarında `ENABLE ROW LEVEL SECURITY` ve `FORCE ROW LEVEL SECURITY` aktif.
+- [x] Drizzle ORM sorguları `withTenantContext(tenantId, async (tx) => ...)` sarmalayıcısı dışında çalıştırılamıyor.
 - [ ] Redis anahtarları `t:{tenantId}:c:{companyId}:...` formatında izole ediliyor.
 - [ ] S3 nesne yolları `tenants/{tenantId}/companies/{companyId}/...` yapısında ve public erişime tamamen kapalı.
-- [ ] Otomatik negatif test: Tenant A token'ı ile Tenant B'nin UUID'si gönderildiğinde `403 Forbidden` veya `404 Not Found` dönüyor.
+- [x] Otomatik negatif test: Tenant A token'ı ile Tenant B'nin UUID'si gönderildiğinde `403 Forbidden` veya `404 Not Found` dönüyor.
 
 ## 2. Kimlik, Erişim ve Platform Admin Güvenliği
-- [ ] Parolalar `Argon2id` ile hash'leniyor.
-- [ ] Oturum tokenları `HttpOnly`, `Secure`, `SameSite=Lax` cookie içinde taşınıyor.
-- [ ] Platform Admin ve Tenant Sahibi rolleri için `TOTP MFA` zorunlu.
-- [ ] Login ve parola sıfırlama endpoint'lerinde IP + hesap bazlı Redis rate-limiter aktif.
+- [x] Parolalar `Argon2id` ile hash'leniyor.
+- [x] Oturum tokenları `HttpOnly`, `Secure`, `SameSite=Lax` cookie içinde taşınıyor.
+- [x] Platform Admin ve Tenant Sahibi rolleri için `TOTP MFA` zorunlu.
+- [x] Login ve parola sıfırlama endpoint'lerinde IP + hesap bazlı Redis rate-limiter aktif.
 - [ ] Destek personeli müşteri verisini varsayılan olarak göremiyor; yalnızca müşterinin onayladığı veya süreli (örn. 2 saatlik) `break-glass` kaydıyla erişebiliyor.
 
 ## 3. Finansal Veri Bütünlüğü ve Denetim İzi (Audit Trail)
 - [ ] Tüm parasal alanlar `NUMERIC(19,4)`, döviz kurları `NUMERIC(19,8)`.
 - [ ] `POSTED` durumundaki yevmiye kayıtları DB trigger ve uygulama katmanı ile `UPDATE`/`DELETE` işlemlerine kapatıldı.
-- [ ] `audit_logs` tablosu append-only; güncelleme ve silme yetkisi uygulama DB kullanıcısından alındı.
+- [x] `audit_logs` tablosu append-only; güncelleme ve silme yetkisi uygulama DB kullanıcısından alındı.
 - [ ] Kapalı mali dönemlere (`LOCKED`) kayıt atılması DB ve servis katmanında engellendi.
 
 ## 4. Dosya, OCR ve AI Asistan Güvenliği

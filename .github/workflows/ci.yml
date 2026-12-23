@@ -35,7 +35,7 @@ jobs:
       - run: pnpm build
 
   integration:
-    name: Docker servisleri ve sağlık kontrolü
+    name: Docker servisleri, izolasyon ve sağlık kontrolü
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -48,6 +48,8 @@ jobs:
       - run: docker compose up -d --wait --wait-timeout 180
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate
+      - name: Kimlik, yetki ve tenant izolasyonu testleri
+        run: pnpm test:integration
       - run: pnpm exec turbo run build --filter=@on-muhasebe/api
       - name: API sağlık kontrolü 200 dönmeli
         run: |

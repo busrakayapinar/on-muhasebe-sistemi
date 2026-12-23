@@ -28,6 +28,9 @@ export class ApiExceptionFilter implements ExceptionFilter {
       response.end();
       return;
     }
+    if (exception instanceof AppException && exception.retryAfterSeconds !== undefined) {
+      response.setHeader('Retry-After', String(exception.retryAfterSeconds));
+    }
     const traceId = String(http.getRequest<Request>().id);
     response.status(status).json({ code, message, details, traceId } satisfies ApiError);
   }

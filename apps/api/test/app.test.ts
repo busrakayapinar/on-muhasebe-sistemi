@@ -4,6 +4,7 @@ import { Test } from '@nestjs/testing';
 import { apiErrorSchema, healthSchema } from '@on-muhasebe/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Public } from '../src/common/access/access.decorator';
 import { configureApp } from '../src/configure-app';
 import { DatabaseService } from '../src/infrastructure/database/database.service';
 import { RedisService } from '../src/infrastructure/redis/redis.service';
@@ -11,8 +12,14 @@ import { RedisService } from '../src/infrastructure/redis/redis.service';
 @Controller('boom')
 class BoomController {
   @Get()
+  @Public()
   boom(): never {
     throw new Error('SELECT gizli_kolon FROM gizli_tablo');
+  }
+
+  @Get('undeclared')
+  undeclared(): string {
+    return 'açık kaldı';
   }
 }
 
@@ -24,6 +31,10 @@ beforeAll(async () => {
   vi.stubEnv('LOG_LEVEL', 'silent');
   vi.stubEnv('DATABASE_URL', 'postgresql://u:p@localhost:5432/db');
   vi.stubEnv('REDIS_URL', 'redis://localhost:6379');
+  vi.stubEnv('WEB_ORIGIN', 'http://localhost:3000');
+  vi.stubEnv('APP_SECRET_KEY', 'x'.repeat(32));
+  vi.stubEnv('SMTP_URL', 'smtp://localhost:1025');
+  vi.stubEnv('MAIL_FROM', 'a@example.test');
   // Ayarlar modül yüklenirken doğrulanır; önce ortam hazır olmalı.
   const { AppModule } = await import('../src/app.module.js');
   const module = await Test.createTestingModule({
@@ -83,6 +94,14 @@ describe('hata yanıtı', () => {
     expect(apiErrorSchema.parse(response.body).code).toBe('INTERNAL_ERROR');
     expect(response.text).not.toContain('gizli');
   });
+});
+
+it('istemcinin bildirdiği IP adresine varsayılan olarak güvenmez', () => {
+  expect(app.getHttpAdapter().getInstance().get('trust proxy')).toBe(false);
+});
+
+it('erişim seviyesi bildirmeyen uç kapalıdır', async () => {
+  await request(app.getHttpServer()).get('/api/v1/boom/undeclared').expect(403);
 });
 
 it('OpenAPI çıktısı sağlık ucunu içerir', async () => {

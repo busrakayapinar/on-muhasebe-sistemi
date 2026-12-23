@@ -11,6 +11,20 @@ const envSchema = z.object({
     .string()
     .url()
     .regex(/^rediss?:\/\//),
+  // Yalnızca köken: yol veya sondaki eğik çizgi Origin karşılaştırmasını bozar.
+  WEB_ORIGIN: z
+    .string()
+    .url()
+    .refine((value) => new URL(value).origin === value),
+  APP_SECRET_KEY: z.string().min(32),
+  SMTP_URL: z
+    .string()
+    .url()
+    .regex(/^smtps?:\/\//),
+  // Yalnızca öndeki sunucu istemcinin X-Forwarded-For başlığını EZİYORSA açılır. Aksi hâlde
+  // saldırgan sahte IP yazıp giriş deneme sınırını aşar (Next.js başlığı olduğu gibi iletir).
+  TRUST_PROXY: z.enum(['true', 'false']).default('false'),
+  MAIL_FROM: z.string().min(3),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -26,7 +40,7 @@ export function parseEnv(source: Record<string, unknown>): Env {
   }
   const env = result.data;
   if (env.NODE_ENV === 'production') {
-    const unsafe = (['DATABASE_URL', 'REDIS_URL'] as const).filter((name) =>
+    const unsafe = (['DATABASE_URL', 'REDIS_URL', 'APP_SECRET_KEY'] as const).filter((name) =>
       env[name].includes(LOCAL_SECRET_MARKER),
     );
     if (unsafe.length > 0) {

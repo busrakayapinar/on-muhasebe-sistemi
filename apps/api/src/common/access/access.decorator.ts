@@ -1,0 +1,58 @@
+import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common';
+import type { MfaState, Permission, TenantRole } from '@on-muhasebe/shared';
+import type { Request } from 'express';
+import type { TenantScope } from '../../infrastructure/database/tenant-context';
+
+/**
+ * Her uç erişim seviyesini açıkça bildirir; bildirmeyen uç reddedilir.
+ * - public: oturum gerekmez
+ * - session: parola doğru, MFA adımı eksik olabilir
+ * - user: oturum ve gerekiyorsa MFA tamam
+ * - tenant: ayrıca aktif tenant üyeliği var
+ */
+export type AccessLevel = 'public' | 'session' | 'user' | 'tenant';
+export interface AccessRule {
+  level: AccessLevel;
+  permission?: Permission;
+}
+
+export const ACCESS_RULE = Symbol('access-rule');
+const access = (rule: AccessRule) => SetMetadata(ACCESS_RULE, rule);
+
+export const Public = () => access({ level: 'public' });
+export const PartialSession = () => access({ level: 'session' });
+export const SignedIn = () => access({ level: 'user' });
+export const TenantMember = () => access({ level: 'tenant' });
+export const RequirePermission = (permission: Permission) =>
+  access({ level: 'tenant', permission });
+
+export interface AuthContext {
+  sessionId: string;
+  userId: string;
+  mfaState: MfaState;
+  mfaEnabled: boolean;
+  activeTenantId: string | null;
+}
+
+export interface TenantContext extends TenantScope {
+  /** Tenant düzeyinde yalnızca sahip rol taşır; şirket yolunda o şirketteki roldür. */
+  role: TenantRole | null;
+}
+
+export interface AppRequest extends Request {
+  auth?: AuthContext;
+  tenant?: TenantContext;
+}
+
+function required<T>(value: T | undefined): T {
+  // Guard çalışmadıysa bu bir programlama hatasıdır; istek devam etmemeli.
+  if (value === undefined) throw new Error('Erişim bağlamı kurulmamış');
+  return value;
+}
+
+export const Auth = createParamDecorator((_: unknown, context: ExecutionContext) =>
+  required(context.switchToHttp().getRequest<AppRequest>().auth),
+);
+export const Tenant = createParamDecorator((_: unknown, context: ExecutionContext) =>
+  required(context.switchToHttp().getRequest<AppRequest>().tenant),
+);

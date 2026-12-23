@@ -11,7 +11,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hookform/resolvers": "7.0.26",
     "@on-muhasebe/shared": "workspace:*",
+    "@tanstack/react-query": "5.108.9",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "lucide-react": "1.96.0",
@@ -20,7 +22,9 @@
     "radix-ui": "1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tailwind-merge": "3.7.3"
+    "react-hook-form": "7.94.0",
+    "tailwind-merge": "3.7.3",
+    "zod": "3.25.76"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",

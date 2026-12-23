@@ -1,0 +1,132 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { type ReactNode, useId } from 'react';
+import {
+  type DefaultValues,
+  type FieldValues,
+  type Path,
+  type Resolver,
+  useForm,
+} from 'react-hook-form';
+import type { ZodType, ZodTypeDef } from 'zod';
+import { ApiRequestError } from '@/lib/api';
+import type tr from '../../messages/tr.json';
+import { ErrorAlert } from './error-alert';
+import { Button } from './ui/button';
+import { Input, Select } from './ui/form-controls';
+
+type Label = keyof (typeof tr)['Fields'];
+
+export interface FormField<T extends FieldValues> {
+  name: Path<T>;
+  label?: Label;
+  hint?: Label;
+  type?: 'text' | 'email' | 'password';
+  autoComplete?: string;
+  inputMode?: 'numeric' | 'text';
+  /** Boş bırakılan alan `null` gönderilir. */
+  optional?: boolean;
+  options?: readonly { value: string; label: string }[];
+}
+
+interface Props<T extends FieldValues> {
+  schema: ZodType<T, ZodTypeDef, unknown>;
+  fields: readonly FormField<T>[];
+  submitLabel: string;
+  onSubmit: (values: T) => Promise<unknown>;
+  defaultValues?: DefaultValues<T>;
+  /** Başarıdan sonra alanları boşaltır (art arda davet gibi). */
+  resetOnSuccess?: boolean;
+  children?: ReactNode;
+}
+
+/** Sunucuyla aynı Zod şemasını kullanan form; sunucu yine de kendi doğrulamasını yapar. */
+export function SchemaForm<T extends FieldValues>(props: Props<T>) {
+  const t = useTranslations('Fields');
+  const errorText = useTranslations('FieldErrors');
+  const id = useId();
+  const form = useForm<T>({
+    resolver: zodResolver(props.schema as never) as unknown as Resolver<T>,
+    ...(props.defaultValues ? { defaultValues: props.defaultValues } : {}),
+  });
+  const mutation = useMutation({
+    mutationFn: props.onSubmit,
+    onSuccess: () => {
+      if (props.resetOnSuccess) form.reset();
+    },
+    onError: (error) => {
+      if (!(error instanceof ApiRequestError)) return;
+      for (const field of props.fields) {
+        if (error.fields.includes(field.name)) form.setError(field.name, { type: 'server' });
+      }
+    },
+  });
+  const messageFor = (name: string) => {
+    const key = name as Parameters<typeof errorText.has>[0];
+    return errorText.has(key) ? errorText(key) : errorText('other');
+  };
+
+  return (
+    <form
+      noValidate
+      className="space-y-4"
+      onSubmit={form.handleSubmit((values) => mutation.mutate(values as unknown as T))}
+    >
+      {props.fields.map((field) => {
+        const fieldId = `${id}-${field.name}`;
+        const invalid = Boolean(form.getFieldState(field.name, form.formState).error);
+        const described = invalid || field.hint ? `${fieldId}-note` : undefined;
+        const shared = {
+          id: fieldId,
+          'aria-invalid': invalid,
+          'aria-describedby': described,
+          ...form.register(field.name, {
+            ...(field.optional
+              ? { setValueAs: (value: unknown) => (value === '' ? null : value) }
+              : {}),
+          }),
+        };
+        return (
+          <div key={field.name} className="space-y-1.5">
+            <label htmlFor={fieldId} className="block text-sm font-medium">
+              {t(field.label ?? (field.name as Label))}
+            </label>
+            {field.options ? (
+              <Select {...shared}>
+                {field.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            ) : (
+              <Input
+                {...shared}
+                type={field.type ?? 'text'}
+                autoComplete={field.autoComplete ?? 'off'}
+                inputMode={field.inputMode}
+              />
+            )}
+            {invalid ? (
+              <p id={described} className="text-sm text-destructive">
+                {messageFor(field.name)}
+              </p>
+            ) : field.hint ? (
+              <p id={described} className="text-sm text-muted-foreground">
+                {t(field.hint)}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+      {props.children}
+      <ErrorAlert error={mutation.error} />
+      <Button type="submit" disabled={mutation.isPending} className="w-full sm:w-auto">
+        {props.submitLabel}
+      </Button>
+    </form>
+  );
+}

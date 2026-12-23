@@ -6,15 +6,205 @@
   "Layout": {
     "skipToContent": "Skip to content",
     "language": "Language",
-    "localeName": "{locale, select, tr {Türkçe} en {English} other {}}"
-  },
-  "Home": {
-    "title": "The app is installed",
-    "description": "Sign-in and the accounting sections will appear here in later stages."
+    "localeName": "{locale, select, tr {Türkçe} en {English} other {}}",
+    "companySwitcher": "Choose company",
+    "companies": "Companies",
+    "team": "Users",
+    "security": "Security",
+    "logout": "Sign out",
+    "allCompanies": "Choose a company"
   },
   "NotFound": {
     "title": "Page not found",
     "description": "The address may have changed or the page may have been removed.",
     "action": "Back to home"
+  },
+  "Common": {
+    "loading": "Loading",
+    "retry": "Try again",
+    "loadError": "The information could not be loaded.",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "Fields": {
+    "fullName": "Full name",
+    "tenantName": "Business or office name",
+    "email": "Email",
+    "password": "Password",
+    "newPassword": "New password",
+    "code": "6-digit code",
+    "recoveryCode": "Recovery code",
+    "legalName": "Company name",
+    "taxOffice": "Tax office (optional)",
+    "taxNumber": "VKN or TCKN (optional)",
+    "role": "Role",
+    "passwordHint": "At least 12 characters. A sentence of a few words is strong and easy to remember."
+  },
+  "FieldErrors": {
+    "fullName": "Enter your full name.",
+    "tenantName": "Enter at least 2 characters.",
+    "email": "Enter a valid email address.",
+    "password": "Check the password; a new password needs at least 12 characters.",
+    "code": "Enter the 6 digits from the app.",
+    "recoveryCode": "A recovery code has 16 characters.",
+    "legalName": "Enter at least 2 characters.",
+    "taxOffice": "Enter at least 2 characters or leave it empty.",
+    "taxNumber": "Enter a 10-digit VKN or 11-digit TCKN.",
+    "role": "Choose a role.",
+    "other": "Check this field."
+  },
+  "Errors": {
+    "NETWORK": "The server could not be reached. Check your connection and try again.",
+    "UNKNOWN": "Something went wrong. Try again.",
+    "INVALID_CREDENTIALS": "The email or password is wrong.",
+    "EMAIL_NOT_VERIFIED": "Verify your email address first. We sent you a new link.",
+    "LINK_INVALID": "The link is invalid, used or expired.",
+    "MFA_CODE_INVALID": "The code is wrong or already used. Wait for a new code and try again.",
+    "RATE_LIMITED": "Too many attempts. Try again in about 15 minutes.",
+    "COMPANY_ALREADY_EXISTS": "You already have a company with this tax number.",
+    "VERSION_CONFLICT": "Someone else changed this record. Refresh the page.",
+    "ALREADY_MEMBER": "This person is already a member.",
+    "MEMBER_DISABLED": "The account owner turned off this user's access.",
+    "LAST_OWNER": "The last owner of the account cannot be removed.",
+    "FORBIDDEN": "You do not have permission to do this.",
+    "NOT_FOUND": "The record was not found.",
+    "SERVICE_UNAVAILABLE": "The service is temporarily unavailable. Try again shortly."
+  },
+  "Login": {
+    "title": "Sign in",
+    "submit": "Sign in",
+    "forgot": "Forgot password",
+    "noAccount": "No account yet?",
+    "register": "Sign up"
+  },
+  "Register": {
+    "title": "Create an account",
+    "description": "You become the account owner. You can add your companies and staff later.",
+    "submit": "Create account",
+    "haveAccount": "Already have an account?",
+    "login": "Sign in",
+    "sentTitle": "Check your email",
+    "sentDescription": "We sent a link to your address. Use it within 24 hours to open your account."
+  },
+  "VerifyEmail": {
+    "title": "Verify your email",
+    "description": "Enter the password you chose when signing up.",
+    "submit": "Verify and continue",
+    "missing": "Open this page with the link in your email."
+  },
+  "ForgotPassword": {
+    "title": "Reset your password",
+    "description": "Enter your email address. If you have an account, we will send a reset link.",
+    "submit": "Send link",
+    "sentTitle": "Check your email",
+    "sentDescription": "If an account uses this address, we sent a link. It is valid for 30 minutes.",
+    "back": "Back to sign in"
+  },
+  "ResetPassword": {
+    "title": "Choose a new password",
+    "description": "Saving signs you out on every device.",
+    "submit": "Save password",
+    "doneTitle": "Your password was changed",
+    "doneDescription": "You can sign in with your new password.",
+    "login": "Sign in"
+  },
+  "Mfa": {
+    "verifyTitle": "Enter your sign-in code",
+    "verifyDescription": "Enter the 6-digit code shown in the authenticator app on your phone.",
+    "verify": "Verify",
+    "useRecovery": "I don't have my phone",
+    "useCode": "Use the code from the app",
+    "recoveryDescription": "Enter one of the recovery codes you saved during setup. Each code works once.",
+    "setupTitle": "Set up two-step verification",
+    "setupRequired": "Required for account owners. It protects your account even if your password is stolen.",
+    "step1": "Install an authenticator app on your phone, such as Google Authenticator or Microsoft Authenticator.",
+    "step2": "Add an account in the app and scan this QR code.",
+    "step3": "Enter the 6-digit code shown in the app.",
+    "qrAlt": "QR code for the authenticator app",
+    "manual": "Can't scan the QR code? Enter this key by hand:",
+    "start": "Start setup",
+    "enable": "Finish setup",
+    "codesTitle": "Save your recovery codes",
+    "codesDescription": "Use these codes to sign in if you lose your phone. Each works once, and this list is not shown again.",
+    "copy": "Copy codes",
+    "copied": "Copied",
+    "saved": "I saved the codes in a safe place",
+    "continue": "Continue"
+  },
+  "Companies": {
+    "title": "Companies",
+    "description": "Choose the company you want to work on.",
+    "empty": "No companies yet.",
+    "emptyOwner": "Start by adding your first company.",
+    "emptyMember": "No company is assigned to you yet. Contact the account owner.",
+    "add": "Add company",
+    "create": "Save company",
+    "tenant": "Account",
+    "chooseTenant": "Choose the account to work in",
+    "noTenant": "You have no active account membership. Contact the account owner."
+  },
+  "Company": {
+    "details": "Company details",
+    "saved": "Saved.",
+    "taxOffice": "Tax office",
+    "taxNumber": "VKN / TCKN",
+    "none": "Not entered",
+    "yourRole": "Your role: {role}",
+    "members": "People in this company",
+    "noMembers": "Nobody is assigned to this company yet.",
+    "remove": "Remove",
+    "removeConfirm": "{name} will lose access to this company. Continue?",
+    "roleOf": "Role of {name}",
+    "invite": "Invite someone",
+    "inviteSubmit": "Send invitation",
+    "invited": "Invitation sent to {email}.",
+    "pending": "Pending invitations",
+    "revoke": "Withdraw invitation"
+  },
+  "Team": {
+    "title": "Account users",
+    "description": "A user whose access is turned off loses every company.",
+    "owner": "Account owner",
+    "member": "Member",
+    "disabled": "Off",
+    "disable": "Turn off access",
+    "enable": "Turn on access",
+    "disableConfirm": "{name} will lose access to every company. Continue?",
+    "inviteOwner": "Invite an account owner",
+    "inviteOwnerDescription": "An account owner manages all companies and users. Invite staff from the page of their company.",
+    "inviteSubmit": "Invite as owner",
+    "ownersOnly": "Only account owners can see this page."
+  },
+  "Security": {
+    "title": "Security",
+    "sessions": "Open sessions",
+    "current": "This device",
+    "unknownDevice": "Unknown device",
+    "started": "Opened on {date}",
+    "revoke": "End session",
+    "mfa": "Two-step verification",
+    "mfaOn": "On. If you are changing phones, turn it off first, then set it up on the new phone.",
+    "mfaOff": "Off. Turn it on to protect your account even if your password is stolen.",
+    "setup": "Set up",
+    "disable": "Turn off verification"
+  },
+  "Invite": {
+    "title": "You have an invitation",
+    "tenant": "Account",
+    "company": "Company",
+    "existing": "You have an account with this address. Enter your password to accept.",
+    "new": "Enter your name and a password to create your account.",
+    "accept": "Accept invitation",
+    "doneTitle": "Invitation accepted",
+    "doneDescription": "You can sign in now.",
+    "login": "Sign in",
+    "missing": "Open this page with the link in your invitation email."
+  },
+  "Roles": {
+    "TENANT_OWNER": "Account owner",
+    "COMPANY_ADMIN": "Company admin",
+    "ACCOUNTANT": "Accountant",
+    "FINANCE_STAFF": "Finance staff",
+    "READ_ONLY_AUDITOR": "Read-only auditor"
   }
 }

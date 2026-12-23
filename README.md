@@ -62,9 +62,16 @@ pnpm dev
 |---|---|
 | http://localhost:3000 | Web (İngilizce: `/en`) |
 | http://localhost:3001/api/v1/health | API sağlık kontrolü |
+| http://localhost:8025 | Yerel sahte posta kutusu (doğrulama ve davet e-postaları) |
 | http://localhost:3001/api/docs | API belgesi (production'da kapalı) |
 
 Kontroller: `pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build`.
+
+Tenant izolasyonu ve kimlik testleri Docker servisleri açıkken `pnpm test:integration` ile çalışır. Bu komut yalnızca ayrı `on_muhasebe_test` veritabanını silip yeniden kurar.
+
+Doğrulanmış bir hesabı platform yöneticisi yapmak için: `pnpm admin:grant <e-posta>`.
+
+Projeyi güncelledikten sonra `.env.example` dosyasındaki yeni satırları `.env` dosyanıza ekleyin.
 
 Servisleri durdurmak için `docker compose down` yeterlidir; veriler korunur.
 

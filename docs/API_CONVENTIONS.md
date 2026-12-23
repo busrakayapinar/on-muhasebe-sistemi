@@ -74,12 +74,21 @@ Tüm hatalar aynı dört alanı taşır:
 | 400 | `VALIDATION_FAILED` | Biçim veya şema hatası |
 | 400 | `IDEMPOTENCY_KEY_REQUIRED` | Zorunlu başlık eksik |
 | 401 | `UNAUTHENTICATED` | Oturum yok veya geçersiz |
+| 400 | `LINK_INVALID` | E-posta veya davet bağlantısı geçersiz, kullanılmış ya da süresi dolmuş |
+| 401 | `INVALID_CREDENTIALS` | E-posta veya parola hatalı |
+| 401 | `MFA_CODE_INVALID` | MFA veya kurtarma kodu geçersiz |
 | 401 | `MFA_REQUIRED` | MFA adımı tamamlanmamış |
 | 403 | `FORBIDDEN` | Kaynak görünür, izin yetersiz |
+| 403 | `EMAIL_NOT_VERIFIED` | E-posta doğrulanmamış |
+| 403 | `TENANT_REQUIRED` | Aktif tenant seçilmemiş veya üyelik kapalı |
 | 404 | `NOT_FOUND` | Kaynak yok **veya başka tenant/şirkete ait** |
 | 409 | `JOURNAL_ENTRY_IMMUTABLE` | Onaylı fişi değiştirme denemesi |
 | 409 | `ALREADY_REVERSED` | Fişin ters kaydı zaten var |
 | 409 | `VERSION_CONFLICT` | Taslak başkası tarafından değiştirilmiş |
+| 409 | `COMPANY_ALREADY_EXISTS` | Vergi numarası tenant içinde kayıtlı |
+| 409 | `ALREADY_MEMBER`, `MEMBER_DISABLED` | Davet edilen kişi zaten üye veya üyeliği kapalı |
+| 409 | `LAST_OWNER` | Son `TenantOwner` kaldırılamaz |
+| 409 | `MFA_ALREADY_ENABLED` | MFA zaten açık |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Aynı anahtarlı istek sürüyor |
 | 413 | `FILE_TOO_LARGE` | 15 MB sınırı aşıldı |
 | 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |

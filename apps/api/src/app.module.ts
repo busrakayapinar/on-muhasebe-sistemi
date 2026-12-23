@@ -1,11 +1,16 @@
 import { resolve } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { OriginGuard } from './common/access/origin.guard';
+import { AuditLogInterceptor } from './common/audit/audit-log.interceptor';
 import { createHttpLoggerOptions } from './common/logging/logger.options';
 import { type Env, parseEnv } from './config/env';
 import { InfrastructureModule } from './infrastructure/infrastructure.module';
+import { AuthGuard, AuthModule } from './modules/auth';
 import { HealthModule } from './modules/health';
+import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/tenant';
 
 @Module({
   imports: [
@@ -21,7 +26,17 @@ import { HealthModule } from './modules/health';
       }),
     }),
     InfrastructureModule,
+    AuthModule,
+    TenantModule,
     HealthModule,
+  ],
+  providers: [
+    // Sıra önemlidir: köken → oturum/MFA → tenant üyeliği → izin (RBAC_MATRIX Bölüm 4).
+    { provide: APP_GUARD, useClass: OriginGuard },
+    { provide: APP_GUARD, useExisting: AuthGuard },
+    { provide: APP_GUARD, useExisting: TenantMembershipGuard },
+    { provide: APP_GUARD, useExisting: PermissionGuard },
+    { provide: APP_INTERCEPTOR, useClass: AuditLogInterceptor },
   ],
 })
 export class AppModule {}

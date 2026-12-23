@@ -18,7 +18,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @on-muhasebe/api db:generate",
-    "db:migrate": "pnpm --filter @on-muhasebe/api db:migrate"
+    "db:migrate": "pnpm --filter @on-muhasebe/api db:migrate",
+    "db:test:reset": "node tools/reset-test-db.mjs",
+    "test:integration": "pnpm db:test:reset && turbo run build --filter=@on-muhasebe/shared && pnpm --filter @on-muhasebe/api test:integration",
+    "admin:grant": "pnpm --filter @on-muhasebe/api admin:grant"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",

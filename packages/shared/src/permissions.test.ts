@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest';
+import { assignableRoles, hasPermission, type Permission, TENANT_ROLES } from './permissions';
+
+// RBAC_MATRIX sırası: TenantOwner, CompanyAdmin, Accountant, FinanceStaff, ReadOnlyAuditor
+const MATRIX: Record<Permission, boolean[]> = {
+  'tenant.manage': [true, false, false, false, false],
+  'company.create': [true, false, false, false, false],
+  'company.read': [true, true, true, true, true],
+  'company.manage': [true, true, false, false, false],
+  'member.manage': [true, true, false, false, false],
+};
+
+describe('izin matrisi', () => {
+  it.each(Object.entries(MATRIX))('%s belgedeki tabloyla aynı', (permission, expected) => {
+    expect(TENANT_ROLES.map((role) => hasPermission(role, permission as Permission))).toEqual(
+      expected,
+    );
+  });
+
+  it('CompanyAdmin kendi seviyesinde rol atayamaz, diğerleri hiç atayamaz', () => {
+    expect(assignableRoles('TENANT_OWNER')).toContain('COMPANY_ADMIN');
+    expect(assignableRoles('COMPANY_ADMIN')).not.toContain('COMPANY_ADMIN');
+    expect(assignableRoles('ACCOUNTANT')).toEqual([]);
+  });
+});

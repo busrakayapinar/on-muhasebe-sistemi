@@ -5,6 +5,10 @@ const valid = {
   NODE_ENV: 'test',
   DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
   REDIS_URL: 'redis://localhost:6379',
+  WEB_ORIGIN: 'https://app.example.test',
+  APP_SECRET_KEY: 'x'.repeat(32),
+  SMTP_URL: 'smtp://localhost:1025',
+  MAIL_FROM: 'a@example.test',
 };
 
 describe('parseEnv', () => {
@@ -19,6 +23,11 @@ describe('parseEnv', () => {
     const run = () => parseEnv({ ...valid, DATABASE_URL: 'mysql://u:cok-gizli@h/db' });
     expect(run).toThrow('DATABASE_URL');
     expect(run).not.toThrow('cok-gizli');
+  });
+
+  it('yolu olan web adresini ve kısa anahtarı reddeder', () => {
+    expect(() => parseEnv({ ...valid, WEB_ORIGIN: 'https://a.test/' })).toThrow('WEB_ORIGIN');
+    expect(() => parseEnv({ ...valid, APP_SECRET_KEY: 'kisa' })).toThrow('APP_SECRET_KEY');
   });
 
   it("örnek parolayla production'da başlamaz", () => {

@@ -1,15 +1,15 @@
-import type { Locale } from 'next-intl';
-import { getTranslations, setRequestLocale } from 'next-intl/server';
+'use client';
 
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
-  setRequestLocale(locale as Locale);
-  const t = await getTranslations('Home');
+import { useEffect } from 'react';
+import { LoadError, Loading } from '@/components/states';
+import { useRouter } from '@/i18n/navigation';
+import { homeFor, useMe } from '@/lib/session';
 
-  return (
-    <>
-      <h1 className="text-2xl font-semibold">{t('title')}</h1>
-      <p className="mt-2 max-w-prose text-muted-foreground">{t('description')}</p>
-    </>
-  );
+export default function HomePage() {
+  const me = useMe();
+  const router = useRouter();
+  useEffect(() => {
+    if (me.data !== undefined) router.replace(homeFor(me.data));
+  }, [me.data, router]);
+  return me.isError ? <LoadError onRetry={() => void me.refetch()} /> : <Loading />;
 }

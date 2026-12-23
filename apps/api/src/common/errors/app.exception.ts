@@ -8,7 +8,13 @@ export class AppException extends HttpException {
     readonly code: string,
     message: string,
     readonly details: ApiError['details'] = [],
+    readonly retryAfterSeconds?: number,
   ) {
     super(message, status);
   }
 }
+
+export const notFound = () => new AppException(404, 'NOT_FOUND', 'Kayıt bulunamadı.');
+export const forbidden = () => new AppException(403, 'FORBIDDEN', 'Bu işlem için yetkiniz yok.');
+export const unauthenticated = () =>
+  new AppException(401, 'UNAUTHENTICATED', 'Devam etmek için giriş yapın.');

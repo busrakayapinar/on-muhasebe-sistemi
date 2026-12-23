@@ -3,6 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import type { Env } from '../../config/env';
 
+// Süre yalnızca ilk denemede başlar; sonraki denemeler kilidi uzatmaz.
+const INCREMENT = `
+local count = redis.call('INCR', KEYS[1])
+if count == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end
+return {count, redis.call('TTL', KEYS[1])}`;
+
 @Injectable()
 export class RedisService implements OnApplicationShutdown {
   private readonly logger = new Logger(RedisService.name);
@@ -19,6 +25,19 @@ export class RedisService implements OnApplicationShutdown {
 
   async ping(): Promise<void> {
     await this.client.ping();
+  }
+
+  async increment(
+    key: string,
+    windowSeconds: number,
+  ): Promise<{ count: number; ttlSeconds: number }> {
+    const reply = await this.client.eval(INCREMENT, 1, key, windowSeconds);
+    const [count, ttlSeconds] = reply as [number, number];
+    return { count, ttlSeconds };
+  }
+
+  async remove(keys: string[]): Promise<void> {
+    if (keys.length > 0) await this.client.del(...keys);
   }
 
   onApplicationShutdown(): void {

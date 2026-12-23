@@ -24,6 +24,12 @@ export default tseslint.config(
     rules: { 'local/module-boundaries': 'error' },
   },
   {
+    // ADR-002: ham veritabanı bağlantısı yalnızca altyapı klasöründe kurulur.
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/infrastructure/database/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: ['pg'] }] },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     plugins: { '@next/next': next, 'react-hooks': reactHooks },
     languageOptions: { globals: globals.browser },

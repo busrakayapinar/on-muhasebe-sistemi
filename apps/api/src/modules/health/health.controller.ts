@@ -1,16 +1,17 @@
-import { Controller, Get, Header } from '@nestjs/common';
+import { Controller, Get } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiServiceUnavailableResponse } from '@nestjs/swagger';
 import type { Health } from '@on-muhasebe/shared';
+import { Public } from '../../common/access/access.decorator';
 import { HealthService } from './health.service';
 
 const dependency = { type: 'string', enum: ['up', 'down'] };
 
+@Public()
 @Controller('health')
 export class HealthController {
   constructor(private readonly health: HealthService) {}
 
   @Get()
-  @Header('Cache-Control', 'no-store')
   @ApiOperation({ summary: 'Veritabanı ve Redis bağlantısını kontrol eder' })
   @ApiOkResponse({
     schema: {

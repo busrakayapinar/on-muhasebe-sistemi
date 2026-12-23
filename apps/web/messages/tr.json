@@ -6,15 +6,205 @@
   "Layout": {
     "skipToContent": "İçeriğe geç",
     "language": "Dil",
-    "localeName": "{locale, select, tr {Türkçe} en {English} other {}}"
-  },
-  "Home": {
-    "title": "Uygulama kuruldu",
-    "description": "Giriş ekranı ve muhasebe bölümleri sonraki aşamalarda burada yer alacak."
+    "localeName": "{locale, select, tr {Türkçe} en {English} other {}}",
+    "companySwitcher": "Şirket seç",
+    "companies": "Şirketler",
+    "team": "Kullanıcılar",
+    "security": "Güvenlik",
+    "logout": "Çıkış yap",
+    "allCompanies": "Şirket seçin"
   },
   "NotFound": {
     "title": "Sayfa bulunamadı",
     "description": "Adres değişmiş veya sayfa kaldırılmış olabilir.",
     "action": "Ana sayfaya dön"
+  },
+  "Common": {
+    "loading": "Yükleniyor",
+    "retry": "Tekrar dene",
+    "loadError": "Bilgiler yüklenemedi.",
+    "cancel": "Vazgeç",
+    "save": "Kaydet"
+  },
+  "Fields": {
+    "fullName": "Ad soyad",
+    "tenantName": "İşletme veya ofis adı",
+    "email": "E-posta",
+    "password": "Parola",
+    "newPassword": "Yeni parola",
+    "code": "6 haneli kod",
+    "recoveryCode": "Kurtarma kodu",
+    "legalName": "Şirket unvanı",
+    "taxOffice": "Vergi dairesi (isteğe bağlı)",
+    "taxNumber": "VKN veya TCKN (isteğe bağlı)",
+    "role": "Rol",
+    "passwordHint": "En az 12 karakter. Birkaç kelimelik bir cümle hem güçlü hem akılda kalıcıdır."
+  },
+  "FieldErrors": {
+    "fullName": "Adınızı ve soyadınızı yazın.",
+    "tenantName": "En az 2 karakter yazın.",
+    "email": "Geçerli bir e-posta adresi yazın.",
+    "password": "Parolayı kontrol edin; yeni parola en az 12 karakter olmalı.",
+    "code": "Uygulamadaki 6 rakamı yazın.",
+    "recoveryCode": "Kurtarma kodu 16 karakterdir.",
+    "legalName": "En az 2 karakter yazın.",
+    "taxOffice": "En az 2 karakter yazın veya boş bırakın.",
+    "taxNumber": "10 haneli VKN veya 11 haneli TCKN yazın.",
+    "role": "Bir rol seçin.",
+    "other": "Bu alanı kontrol edin."
+  },
+  "Errors": {
+    "NETWORK": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+    "UNKNOWN": "Beklenmeyen bir hata oluştu. Tekrar deneyin.",
+    "INVALID_CREDENTIALS": "E-posta veya parola hatalı.",
+    "EMAIL_NOT_VERIFIED": "Önce e-posta adresinizi doğrulayın. Yeni bir bağlantı gönderdik.",
+    "LINK_INVALID": "Bağlantı geçersiz, kullanılmış veya süresi dolmuş.",
+    "MFA_CODE_INVALID": "Kod hatalı veya daha önce kullanılmış. Yeni kodu bekleyip tekrar deneyin.",
+    "RATE_LIMITED": "Çok fazla deneme yapıldı. 15 dakika kadar sonra tekrar deneyin.",
+    "COMPANY_ALREADY_EXISTS": "Bu vergi numarasıyla kayıtlı bir şirketiniz var.",
+    "VERSION_CONFLICT": "Kayıt başkası tarafından değiştirilmiş. Sayfayı yenileyin.",
+    "ALREADY_MEMBER": "Bu kişi zaten üye.",
+    "MEMBER_DISABLED": "Bu kullanıcının üyeliği hesap sahibi tarafından kapatılmış.",
+    "LAST_OWNER": "Hesabın son sahibi kaldırılamaz.",
+    "FORBIDDEN": "Bu işlem için yetkiniz yok.",
+    "NOT_FOUND": "Kayıt bulunamadı.",
+    "SERVICE_UNAVAILABLE": "Hizmet geçici olarak kullanılamıyor. Biraz sonra tekrar deneyin."
+  },
+  "Login": {
+    "title": "Giriş yap",
+    "submit": "Giriş yap",
+    "forgot": "Parolamı unuttum",
+    "noAccount": "Hesabınız yok mu?",
+    "register": "Kayıt olun"
+  },
+  "Register": {
+    "title": "Hesap oluştur",
+    "description": "Hesabın sahibi siz olursunuz. Şirketlerinizi ve çalışanlarınızı sonra eklersiniz.",
+    "submit": "Hesap oluştur",
+    "haveAccount": "Zaten hesabınız var mı?",
+    "login": "Giriş yapın",
+    "sentTitle": "E-postanızı kontrol edin",
+    "sentDescription": "Adresinize bir bağlantı gönderdik. Hesabınızı açmak için 24 saat içinde kullanın."
+  },
+  "VerifyEmail": {
+    "title": "E-postanızı doğrulayın",
+    "description": "Kaydolurken belirlediğiniz parolayı yazın.",
+    "submit": "Doğrula ve devam et",
+    "missing": "Bu sayfayı e-postanızdaki bağlantıyla açın."
+  },
+  "ForgotPassword": {
+    "title": "Parolanızı sıfırlayın",
+    "description": "E-posta adresinizi yazın. Hesabınız varsa sıfırlama bağlantısı göndeririz.",
+    "submit": "Bağlantı gönder",
+    "sentTitle": "E-postanızı kontrol edin",
+    "sentDescription": "Bu adresle bir hesap varsa bağlantı gönderdik. 30 dakika geçerlidir.",
+    "back": "Girişe dön"
+  },
+  "ResetPassword": {
+    "title": "Yeni parola belirleyin",
+    "description": "Kaydettiğinizde açık olan tüm oturumlarınız kapanır.",
+    "submit": "Parolayı kaydet",
+    "doneTitle": "Parolanız değişti",
+    "doneDescription": "Yeni parolanızla giriş yapabilirsiniz.",
+    "login": "Giriş yap"
+  },
+  "Mfa": {
+    "verifyTitle": "Giriş kodunu yazın",
+    "verifyDescription": "Telefonunuzdaki doğrulama uygulamasında görünen 6 haneli kodu yazın.",
+    "verify": "Doğrula",
+    "useRecovery": "Telefonum yanımda değil",
+    "useCode": "Uygulamadaki kodu kullan",
+    "recoveryDescription": "Kurulumda kaydettiğiniz kurtarma kodlarından birini yazın. Her kod bir kez kullanılır.",
+    "setupTitle": "İki adımlı doğrulamayı kurun",
+    "setupRequired": "Hesap sahipleri için zorunludur. Parolanız çalınsa bile hesabınızı korur.",
+    "step1": "Telefonunuza bir doğrulama uygulaması kurun (Google Authenticator, Microsoft Authenticator gibi).",
+    "step2": "Uygulamada hesap ekleyip bu QR kodu okutun.",
+    "step3": "Uygulamada görünen 6 haneli kodu yazın.",
+    "qrAlt": "Doğrulama uygulaması için QR kod",
+    "manual": "QR kodu okutamıyor musunuz? Bu anahtarı elle girin:",
+    "start": "Kuruluma başla",
+    "enable": "Kurulumu tamamla",
+    "codesTitle": "Kurtarma kodlarınızı kaydedin",
+    "codesDescription": "Telefonunuzu kaybederseniz bu kodlarla girersiniz. Her kod bir kez çalışır ve bu liste bir daha gösterilmez.",
+    "copy": "Kodları kopyala",
+    "copied": "Kopyalandı",
+    "saved": "Kodları güvenli bir yere kaydettim",
+    "continue": "Devam et"
+  },
+  "Companies": {
+    "title": "Şirketler",
+    "description": "Çalışmak istediğiniz şirketi seçin.",
+    "empty": "Henüz şirket yok.",
+    "emptyOwner": "İlk şirketinizi ekleyerek başlayın.",
+    "emptyMember": "Size henüz bir şirket atanmamış. Hesap sahibine başvurun.",
+    "add": "Şirket ekle",
+    "create": "Şirketi kaydet",
+    "tenant": "Hesap",
+    "chooseTenant": "Çalışacağınız hesabı seçin",
+    "noTenant": "Etkin bir hesap üyeliğiniz yok. Hesap sahibine başvurun."
+  },
+  "Company": {
+    "details": "Şirket bilgileri",
+    "saved": "Kaydedildi.",
+    "taxOffice": "Vergi dairesi",
+    "taxNumber": "VKN / TCKN",
+    "none": "Girilmemiş",
+    "yourRole": "Rolünüz: {role}",
+    "members": "Bu şirkette çalışanlar",
+    "noMembers": "Bu şirkete henüz kimse atanmadı.",
+    "remove": "Çıkar",
+    "removeConfirm": "{name} bu şirkete erişimini kaybedecek. Devam edilsin mi?",
+    "roleOf": "{name} rolü",
+    "invite": "Kişi davet et",
+    "inviteSubmit": "Davet gönder",
+    "invited": "{email} adresine davet gönderildi.",
+    "pending": "Bekleyen davetler",
+    "revoke": "Daveti geri çek"
+  },
+  "Team": {
+    "title": "Hesap kullanıcıları",
+    "description": "Kapatılan kullanıcı tüm şirketlere erişimini kaybeder.",
+    "owner": "Hesap sahibi",
+    "member": "Üye",
+    "disabled": "Kapalı",
+    "disable": "Erişimi kapat",
+    "enable": "Erişimi aç",
+    "disableConfirm": "{name} tüm şirketlere erişimini kaybedecek. Devam edilsin mi?",
+    "inviteOwner": "Hesap sahibi davet et",
+    "inviteOwnerDescription": "Hesap sahibi tüm şirketleri ve kullanıcıları yönetir. Çalışanları ilgili şirketin sayfasından davet edin.",
+    "inviteSubmit": "Sahip olarak davet et",
+    "ownersOnly": "Bu sayfayı yalnızca hesap sahipleri görebilir."
+  },
+  "Security": {
+    "title": "Güvenlik",
+    "sessions": "Açık oturumlar",
+    "current": "Bu cihaz",
+    "unknownDevice": "Bilinmeyen cihaz",
+    "started": "{date} tarihinde açıldı",
+    "revoke": "Oturumu kapat",
+    "mfa": "İki adımlı doğrulama",
+    "mfaOn": "Açık. Telefon değiştirecekseniz önce kapatın, sonra yeni telefonda yeniden kurun.",
+    "mfaOff": "Kapalı. Parolanız çalınsa bile hesabınızı korumak için açın.",
+    "setup": "Kur",
+    "disable": "Doğrulamayı kapat"
+  },
+  "Invite": {
+    "title": "Davetiniz var",
+    "tenant": "Hesap",
+    "company": "Şirket",
+    "existing": "Bu adresle bir hesabınız var. Kabul etmek için parolanızı yazın.",
+    "new": "Hesabınızı oluşturmak için adınızı ve bir parola yazın.",
+    "accept": "Daveti kabul et",
+    "doneTitle": "Davet kabul edildi",
+    "doneDescription": "Artık giriş yapabilirsiniz.",
+    "login": "Giriş yap",
+    "missing": "Bu sayfayı davet e-postanızdaki bağlantıyla açın."
+  },
+  "Roles": {
+    "TENANT_OWNER": "Hesap sahibi",
+    "COMPANY_ADMIN": "Şirket yöneticisi",
+    "ACCOUNTANT": "Muhasebeci",
+    "FINANCE_STAFF": "Finans personeli",
+    "READ_ONLY_AUDITOR": "Salt okunur denetçi"
   }
 }
