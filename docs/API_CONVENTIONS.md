@@ -1,0 +1,171 @@
+# API Kuralları
+
+- **Sürüm:** 0.1
+- **Tarih:** 2026-12-23
+- **Kapsam:** NestJS API'nin tüm dış uçları
+
+## 1. URL Standardı
+
+Kök yol: `/api/v1`
+
+```text
+/api/v1/auth/login                                          tenant öncesi
+/api/v1/companies                                           tenant kapsamlı
+/api/v1/companies/{companyId}/journal-entries               şirket kapsamlı
+/api/v1/companies/{companyId}/journal-entries/{id}/post     iş eylemi
+/api/v1/platform/tenants                                    yalnızca PlatformAdmin
+```
+
+- Kaynak adları İngilizce, çoğul ve `kebab-case`; JSON alanları `camelCase`.
+- `tenantId` URL'de, gövdede veya başlıkta kabul edilmez; aktif tenant sunucudaki oturumdan gelir. Tek istisna `/platform` uçlarıdır.
+- `companyId` yalnızca seçimdir, yetki kanıtı değildir. Her istekte üyelik ve izin veritabanından doğrulanır.
+- URL ve sorgu dizesine VKN, TCKN, e-posta, IBAN veya token yazılmaz.
+- Kırıcı değişiklik `/api/v2` gerektirir. İsteğe bağlı alan eklemek kırıcı değildir.
+
+| Metot | Kullanım | Başarı kodu |
+|---|---|---|
+| `GET` | Okuma, yan etkisiz | 200 |
+| `POST` | Oluşturma / iş eylemi | 201 / 200 |
+| `POST` (asenkron) | OCR, import, export | 202 + `jobId` |
+| `PATCH` | Taslak veya ana veri güncelleme | 200 |
+| `DELETE` | Yalnızca `DRAFT` ve kullanılmamış ana veri | 204 |
+
+`POSTED` fiş için `PATCH` ve `DELETE` her zaman `409 JOURNAL_ENTRY_IMMUTABLE` döner. Düzeltme yolu `POST .../{id}/reverse` ucudur.
+
+## 2. Veri Biçimleri
+
+| Tür | Biçim | Örnek |
+|---|---|---|
+| Para | JSON **string**, en fazla 4 ondalık | `"1250.5000"` |
+| Kur | JSON string, en fazla 8 ondalık | `"34.12345678"` |
+| Para birimi | ISO 4217 | `"TRY"` |
+| Tarih | `YYYY-MM-DD` | `"2026-12-23"` |
+| Zaman damgası | ISO 8601, UTC | `"2026-12-23T09:30:00Z"` |
+| Kimlik | UUID | |
+| Enum | `UPPER_SNAKE_CASE` | `"SOFT_CLOSED"` |
+
+Para alanı JSON `number` gelirse `400 VALIDATION_FAILED` döner. Şemada olmayan alanlar reddedilir (Zod `.strict()`).
+
+Tekil yanıt kaynağın kendisidir. Liste yanıtı `{ "data": [], "page": {} }` biçimindedir.
+
+## 3. Standart Hata Yanıtı
+
+Tüm hatalar aynı dört alanı taşır:
+
+```json
+{
+  "code": "JOURNAL_UNBALANCED",
+  "message": "Fişin borç ve alacak toplamları eşit değil.",
+  "details": [
+    { "field": "lines", "issue": "UNBALANCED", "meta": { "difference": "0.0100" } }
+  ],
+  "traceId": "4bf92f3577b34da6a3ce929d0e0e4736"
+}
+```
+
+- `code`: Sabit ve makine tarafından okunur; istemci mantığı yalnızca buna dayanır.
+- `message`: Kullanıcıya gösterilebilir Türkçe metin.
+- `details`: Her zaman dizi; ayrıntı yoksa `[]`.
+- `traceId`: OpenTelemetry izi; loglarla eşleşir.
+- Yanıta stack trace, SQL, tablo adı, sır veya kişisel veri konmaz.
+
+| HTTP | `code` | Durum |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | Biçim veya şema hatası |
+| 400 | `IDEMPOTENCY_KEY_REQUIRED` | Zorunlu başlık eksik |
+| 401 | `UNAUTHENTICATED` | Oturum yok veya geçersiz |
+| 401 | `MFA_REQUIRED` | MFA adımı tamamlanmamış |
+| 403 | `FORBIDDEN` | Kaynak görünür, izin yetersiz |
+| 404 | `NOT_FOUND` | Kaynak yok **veya başka tenant/şirkete ait** |
+| 409 | `JOURNAL_ENTRY_IMMUTABLE` | Onaylı fişi değiştirme denemesi |
+| 409 | `ALREADY_REVERSED` | Fişin ters kaydı zaten var |
+| 409 | `VERSION_CONFLICT` | Taslak başkası tarafından değiştirilmiş |
+| 409 | `IDEMPOTENCY_IN_PROGRESS` | Aynı anahtarlı istek sürüyor |
+| 413 | `FILE_TOO_LARGE` | 15 MB sınırı aşıldı |
+| 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |
+| 422 | `PERIOD_CLOSED` | Dönem kayda kapalı |
+| 422 | `IDEMPOTENCY_KEY_REUSED` | Aynı anahtar, farklı istek |
+| 429 | `RATE_LIMITED` | `Retry-After` başlığıyla |
+| 500 | `INTERNAL_ERROR` | Beklenmeyen hata |
+
+Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdırılmaz.
+
+## 4. Sayfalama
+
+| Yöntem | Nerede |
+|---|---|
+| **Cursor** (varsayılan) | Yevmiye, cari ekstre, kasa/banka hareketi, belge, denetim izi |
+| **Offset** | Küçük ve yavaş değişen listeler: hesap planı, cari kart, kullanıcı |
+
+Bir uç yalnızca bir yöntemi destekler.
+
+### Cursor
+
+`GET /api/v1/companies/{companyId}/journal-entries?limit=50&cursor=eyJ...`
+
+```json
+{ "data": [], "page": { "limit": 50, "nextCursor": "eyJ...", "hasMore": true } }
+```
+
+- `limit` varsayılan 50, en fazla 200.
+- Sıralama her zaman benzersiz bir alanla biter: `transaction_date DESC, id DESC`.
+- Cursor opak ve imzalıdır; son satırın sıralama değerini ve filtre özetini taşır. Filtre değişirse eski cursor `400` alır.
+- Cursor yetki taşımaz; tenant ve şirket kontrolü her sayfada yeniden yapılır.
+- Toplam sayı dönülmez.
+
+### Offset
+
+`?page=1&pageSize=50` (`pageSize` en fazla 100)
+
+```json
+{ "data": [], "page": { "page": 1, "pageSize": 50, "totalItems": 134, "totalPages": 3 } }
+```
+
+### Filtre ve sıralama
+
+`?status=POSTED&dateFrom=2026-01-01&dateTo=2026-01-31&sort=-transactionDate`
+
+Tarih aralığının iki ucu da dahildir. Sıralama alanları izinli listeyle sınırlıdır; bilinmeyen parametre `400` alır.
+
+## 5. `Idempotency-Key`
+
+**Zorunlu:** Durum değiştiren tüm `POST`, `PATCH` ve `DELETE` istekleri. **Muaf:** `/auth` uçları.
+
+Anahtarı istemci üretir (UUID v4). Aynı kullanıcı niyeti için yapılan her yeniden denemede aynı anahtar gönderilir.
+
+| Durum | Yanıt |
+|---|---|
+| İlk istek | İşlenir, sonucu saklanır |
+| Aynı anahtar + aynı istek, tamamlanmış | İlk yanıt + `Idempotency-Replayed: true` |
+| Aynı anahtar + aynı istek, sürüyor | `409 IDEMPOTENCY_IN_PROGRESS` |
+| Aynı anahtar + farklı istek | `422 IDEMPOTENCY_KEY_REUSED` |
+
+**Uygulama kuralları**
+- Benzersizlik kapsamı `(tenant_id, user_id, key)`. İstek özeti metot, yol ve gövdenin SHA-256 değeridir.
+- Anahtar kaydı PostgreSQL'de, iş verisiyle **aynı transaction** içinde yazılır. Redis tek başına kullanılmaz.
+- Transaction geri alınırsa anahtar da geri alınır; istemci aynı anahtarla yeniden deneyebilir.
+- Yanıt kaydı 24 saat tutulur.
+- Fişlerde ek ve süresiz koruma: `UNIQUE (tenant_id, company_id, idempotency_key)`.
+- Tekrar oynatılan yanıttan önce kullanıcının yetkisi yeniden doğrulanır.
+- Dış webhook'larda anahtar yerine sağlayıcının olay kimliği kullanılır; imza doğrulanır.
+
+## 6. Eşzamanlılık
+
+Taslak ve ana veri yanıtları `version` (tamsayı) taşır. `PATCH` isteği okuduğu `version` değerini gönderir; değer eskiyse `409 VERSION_CONFLICT` döner.
+
+## 7. Güvenlik ve Asenkron İşler
+
+- Oturum `HttpOnly`, `Secure`, `SameSite=Lax` cookie ile taşınır. Durum değiştiren isteklerde `Origin` başlığı izinli listeyle karşılaştırılır (CSRF).
+- CORS'ta `*` kullanılmaz.
+- Finansal yanıtlar `Cache-Control: no-store` döner.
+- Belge yükleme: API imzalı URL verir → istemci dosyayı private bucket'a yükler → istemci tamamlandı bildirir → sunucu boyut, magic-byte ve hash kontrolünü kendisi yapar. İmzalı URL 5 dakika geçerlidir.
+- Uzun işler `202` ve `{ "jobId": "..." }` döner. Durum `GET /api/v1/companies/{companyId}/jobs/{jobId}` ile izlenir: `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`.
+
+## 8. Yeni Uç Kontrol Listesi
+
+- [ ] Üç guard da çalışıyor ve gerekli izin [RBAC_MATRIX.md](RBAC_MATRIX.md) içinde tanımlı
+- [ ] Başka tenant ve başka şirket için negatif test var
+- [ ] Para alanları string
+- [ ] Yazma ucunda idempotency tekrar testi var
+- [ ] Hata yanıtı dört alanlı
+- [ ] Mutasyon `audit_logs` kaydı üretiyor
