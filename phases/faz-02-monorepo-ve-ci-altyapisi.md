@@ -11,7 +11,7 @@
 - [x] `apps/api` (NestJS 11) iskeletini kur: ConfigModule (Zod env doğrulaması), Pino structured logger (hassas alan maskelemeli), `/api/v1/health` (DB + Redis kontrolü) ve Swagger/OpenAPI çıktısı.
 - [x] `apps/web` (Next.js 15 + Tailwind + shadcn/ui) iskeletini kur: Temel layout, tema değişkenleri, Türkçe/İngilizce sözlük altyapısı (`next-intl` veya hafif JSON i18n).
 - [x] Drizzle ORM konfigürasyonunu (`drizzle.config.ts`) ve ilk boş migration yapısını kur.
-- [ ] `.github/workflows/ci.yml` ekle: `pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build` adımları.
+- [x] `.github/workflows/ci.yml` ekle: `pnpm lint`, `pnpm type-check`, `pnpm test`, `pnpm build` adımları.
 - [x] `.env.example` oluştur ve `.gitignore` ile gerçek `.env` dosyalarını koruma altına al.
 
 ## Çıkış ve Kabul Kriterleri
