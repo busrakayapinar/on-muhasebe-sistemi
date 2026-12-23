@@ -12,9 +12,9 @@
 - [x] Redis tabanlı login rate-limiter (5 başarısız denemede geçici kilitleme) ve brute-force koruması ekle.
 - [x] Çoklu şirket yönetimi: Bir tenant altında birden fazla şirket (`companies`) oluşturma, kullanıcı davet etme ve üst menüde hızlı **Şirket Değiştirici (Company Switcher)** arayüzü.
 - [x] `AuditLogInterceptor` yaz: Giriş, rol değişikliği, şirket oluşturma ve kritik mutasyonları maskeli şekilde `audit_logs` tablosuna kaydet.
-- [ ] Frontend Auth sayfalarını oluştur: Giriş, Kayıt, E-posta Doğrulama, MFA Kurulum/Doğrulama ve Şirket Seçim ekranı.
+- [x] Frontend Auth sayfalarını oluştur: Giriş, Kayıt, E-posta Doğrulama, MFA Kurulum/Doğrulama ve Şirket Seçim ekranı.
 
 ## Çıkış ve Kabul Kriterleri
 - [x] **Negatif İzolasyon Testi:** Tenant A kullanıcısı Tenant B'nin şirket ID'siyle istek attığında `403/404` alıyor; doğrudan SQL sorgusunda bile RLS nedeniyle Tenant B satırları görünmüyor.
 - [x] MFA zorunlu roller MFA kurmadan finansal ekranlara erişemiyor.
-- [ ] Tüm auth ve yetki testleri CI üzerinde otomatik geçiyor.
+- [x] Tüm auth ve yetki testleri CI üzerinde otomatik geçiyor.

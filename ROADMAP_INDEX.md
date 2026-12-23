@@ -6,7 +6,7 @@
 |---|---|---|---|---|
 | **Faz 1** | `phases/faz-01-kesif-ve-mimari-kararlar.md` | PRD netleştirme, rol matrisi, KVKK/GİB sınırları, ADR kayıtları | 1 Oturum | `[x]` |
 | **Faz 2** | `phases/faz-02-monorepo-ve-ci-altyapisi.md` | Turborepo, Next.js 15, NestJS 11, PostgreSQL 17, Docker, CI/CD | 1-2 Oturum | `[x]` |
-| **Faz 3** | `phases/faz-03-kimlik-mfa-ve-multi-tenant-rls.md` | Auth, TOTP MFA, Çoklu Şirket/Mali Müşavir geçişi, RBAC, PostgreSQL RLS | 2 Oturum | `[ ]` |
+| **Faz 3** | `phases/faz-03-kimlik-mfa-ve-multi-tenant-rls.md` | Auth, TOTP MFA, Çoklu Şirket/Mali Müşavir geçişi, RBAC, PostgreSQL RLS | 2 Oturum | `[x]` |
 | **Faz 4** | `phases/faz-04-hesap-plani-cari-ve-vergi-motoru.md` | Tek Düzen Hesap Planı şablonu, Cari kartlar, KDV/Kur motoru | 1-2 Oturum | `[ ]` |
 | **Faz 5** | `phases/faz-05-yevmiye-defteri-ve-kasa-banka.md` | Çift taraflı yevmiye, ters kayıt, dönem kilidi, kasa/banka/çek-senet | 2 Oturum | `[ ]` |
 | **Faz 6** | `phases/faz-06-gunluk-operasyon-ve-dashboard-ux.md` | Gelir/gider ekranları, cari ekstre, CSV/Excel import, ana KPI dashboard | 2 Oturum | `[ ]` |
