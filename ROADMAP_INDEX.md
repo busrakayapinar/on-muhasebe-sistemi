@@ -14,5 +14,5 @@
 | **Faz 8** | `phases/faz-08-finansal-raporlama-ve-disa-aktarma.md` | Gelir-gider, nakit akış, yaşlandırma, KDV ön kontrol, Excel/PDF export | 1-2 Oturum | `[x]` |
 | **Faz 9** | `phases/faz-09-sesli-ve-yazili-ai-finans-asistani.md` | İzinli ReportIntent kataloğu, güvenli doğal dil sorgusu, STT/TTS | 1-2 Oturum | `[x]` |
 | **Faz 10** | `phases/faz-10-saas-admin-abonelik-ve-kotalar.md` | Süper admin paneli, break-glass erişim, abonelik planları ve kullanım kotaları | 1-2 Oturum | `[x]` |
-| **Faz 11** | `phases/faz-11-banka-mutabakati-ve-dis-entegrasyonlar.md` | MT940/Excel banka ekstresi otomatik eşleştirme, e-Belge entegratör adaptörü | 1-2 Oturum | `[ ]` |
+| **Faz 11** | `phases/faz-11-banka-mutabakati-ve-dis-entegrasyonlar.md` | MT940/Excel banka ekstresi otomatik eşleştirme, e-Belge entegratör adaptörü | 1-2 Oturum | `[x]` |
 | **Faz 12** | `phases/faz-12-guvenlik-yuk-testi-ve-canliya-gecis.md` | Negatif tenant testleri, k6 yük testi, yedekleme/DR tatbikatı, pilot yayın | 1-2 Oturum | `[ ]` |

@@ -47,4 +47,16 @@ describe('parseEnv', () => {
     const env = { ...valid, NODE_ENV: 'production', REDIS_URL: 'redis://:local-only-x@h:6379' };
     expect(() => parseEnv(env)).toThrow('REDIS_URL');
   });
+
+  it("gelen e-posta ayarları birlikte verilir; sahte e-Fatura production'da açılmaz", () => {
+    const secret = 'y'.repeat(32);
+    const inbox = { INBOX_DOMAIN: 'belge.example.test', INBOX_WEBHOOK_SECRET: secret };
+    expect(parseEnv({ ...valid, ...inbox })).toMatchObject(inbox);
+    expect(() => parseEnv({ ...valid, ...inbox, INBOX_WEBHOOK_SECRET: '' })).toThrow('INBOX');
+    const production = { ...valid, NODE_ENV: 'production' };
+    expect(() => parseEnv({ ...production, EINVOICE_PROVIDER: 'fake' })).toThrow('EINVOICE');
+    expect(() =>
+      parseEnv({ ...production, ...inbox, INBOX_WEBHOOK_SECRET: `local-only-${secret}` }),
+    ).toThrow('INBOX_WEBHOOK_SECRET');
+  });
 });

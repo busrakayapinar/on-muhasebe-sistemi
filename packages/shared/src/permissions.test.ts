@@ -40,6 +40,10 @@ const MATRIX: Record<Permission, boolean[]> = {
   'ocr.approve': [true, true, true, false, false],
   'assistant.query': [true, true, true, true, true],
   'import.run': [true, true, true, true, false],
+  'reconciliation.manage': [true, true, true, true, false],
+  'bank_rule.manage': [true, true, true, false, false],
+  'inbox.manage': [true, true, false, false, false],
+  'einvoice.send': [true, true, true, false, false],
 };
 
 describe('izin matrisi', () => {

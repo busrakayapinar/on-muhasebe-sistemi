@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import {
   blankReviewFields,
@@ -163,6 +163,43 @@ export class DocumentFileService {
     if (!row) throw new Error('OCR kaydı oluşturulamadı');
     await this.record(tx, scope, 'document_file.verified', id, { sha256 });
     return { extractionId: row.id };
+  }
+
+  /** E-posta eki gibi sunucuya doğrudan gelen içeriği kalıcı yola yazar. */
+  async store(
+    scope: CompanyScope,
+    content: Buffer,
+    mimeType: DocumentFileType,
+  ): Promise<CheckedFile> {
+    const id = randomUUID();
+    const sha256 = createHash('sha256').update(content).digest('hex');
+    const s3Key = `${this.prefix(scope)}/documents/${id}/${sha256}.${EXTENSIONS[mimeType]}`;
+    await this.storage.write(s3Key, mimeType, content);
+    return { id, s3Key, sha256 };
+  }
+
+  /** Saklanan içeriği belge olarak kaydeder; kota ve inceleme adımları yüklemeyle aynıdır. */
+  async acceptStored(
+    tx: Transaction,
+    scope: CompanyScope,
+    file: CheckedFile,
+    { fileName, mimeType, sizeBytes }: RequestUploadInput,
+  ): Promise<{ extractionId: string | null }> {
+    await tx.insert(documentFiles).values({
+      id: file.id,
+      tenantId: scope.tenantId,
+      companyId: scope.companyId,
+      originalName: fileName,
+      mimeType,
+      sizeBytes,
+      uploadedBy: scope.userId,
+    });
+    return this.accept(tx, scope, file);
+  }
+
+  /** Kaydedilemeyen içerik depoda kalmasın. */
+  async discardStored({ s3Key }: CheckedFile): Promise<void> {
+    await this.storage.discard(s3Key);
   }
 
   /** Geçici nesne ancak kayıt tamamlanınca silinir; arada çökme olursa bildirim yinelenebilir. */

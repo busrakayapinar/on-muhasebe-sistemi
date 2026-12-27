@@ -4,11 +4,13 @@ import {
   CalendarClock,
   CalendarRange,
   ChartColumn,
+  Combine,
   FileSpreadsheet,
   Landmark,
   LayoutDashboard,
   ListTree,
   type LucideIcon,
+  Mail,
   MessageCircleQuestion,
   Percent,
   ReceiptText,
@@ -16,6 +18,7 @@ import {
   ScrollText,
   Settings,
   Users,
+  WandSparkles,
 } from 'lucide-react';
 
 interface Item {
@@ -24,7 +27,10 @@ interface Item {
     | 'assistant'
     | 'documents'
     | 'documentFiles'
+    | 'inbox'
     | 'payments'
+    | 'reconciliation'
+    | 'bankRules'
     | 'due'
     | 'import'
     | 'counterparties'
@@ -58,7 +64,10 @@ export const COMPANY_NAV: readonly Group[] = [
     items: [
       { key: 'documents', path: '/documents', icon: ReceiptText },
       { key: 'documentFiles', path: '/document-files', icon: ScanText },
+      { key: 'inbox', path: '/inbox', icon: Mail },
       { key: 'payments', path: '/payments', icon: ArrowLeftRight },
+      { key: 'reconciliation', path: '/reconciliation', icon: Combine },
+      { key: 'bankRules', path: '/bank-rules', icon: WandSparkles },
       { key: 'due', path: '/due', icon: CalendarClock },
       { key: 'import', path: '/import', icon: FileSpreadsheet },
     ],

@@ -79,7 +79,7 @@ Tüm hatalar aynı dört alanı taşır:
 | 401 | `MFA_CODE_INVALID` | MFA veya kurtarma kodu geçersiz |
 | 401 | `MFA_REQUIRED` | MFA adımı tamamlanmamış |
 | 401 | `PLATFORM_LOCKED` | Yönetim paneli açılmamış veya 15 dakikadır boşta |
-| 401 | `WEBHOOK_SIGNATURE_INVALID` | Ödeme bildiriminin imzası geçersiz |
+| 401 | `WEBHOOK_SIGNATURE_INVALID` | Ödeme, gelen e-posta veya e-Fatura bildiriminin imzası geçersiz |
 | 403 | `FORBIDDEN` | Kaynak görünür, izin yetersiz |
 | 403 | `EMAIL_NOT_VERIFIED` | E-posta doğrulanmamış |
 | 403 | `TENANT_REQUIRED` | Aktif tenant seçilmemiş veya üyelik kapalı |
@@ -110,6 +110,10 @@ Tüm hatalar aynı dört alanı taşır:
 | 409 | `PLAN_NOT_FOR_SALE`, `CHECKOUT_INCOMPLETE` | Planın fiyatı yok veya ödeme adımı bitmemiş |
 | 409 | `EXPORT_IN_PROGRESS` | Veri paketi zaten hazırlanıyor |
 | 409 | `SUPPORT_STATE_INVALID` | Destek talebinin durumu bu işleme uygun değil |
+| 409 | `STATEMENT_ALREADY_IMPORTED`, `STATEMENT_IN_USE` | Ekstrede yeni hareket yok veya eşleşmiş hareketi olduğu için silinemez |
+| 409 | `BANK_LINE_NOT_OPEN`, `BANK_LINE_NOT_MATCHED`, `BANK_MATCH_INVALID` | Hareket başkası tarafından işlenmiş veya fiş hareketle uyuşmuyor |
+| 409 | `BANK_RULE_INACTIVE`, `RULE_PREVIEW_STALE`, `RULE_RUN_UNDONE` | Kural kapalı, önizleme eskimiş veya uygulama geri alınmış |
+| 409 | `EINVOICE_ALREADY_SENT` | Fatura entegratöre verilmiş |
 | 413 | `FILE_TOO_LARGE` | Belgede 15 MB, toplu aktarmada 2 MB sınırı aşıldı |
 | 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |
 | 422 | `ALLOCATION_EXCEEDS_DOCUMENT`, `ALLOCATION_EXCEEDS_ENTRY` | Eşleştirme, belgenin veya tahsilatın kalanını aşıyor |
@@ -118,6 +122,8 @@ Tüm hatalar aynı dört alanı taşır:
 | 422 | `WITHHOLDING_NOT_SUPPORTED` | Tevkifatlı belge kaydedilemez |
 | 422 | `EXPORT_TOO_LARGE` | Ekstre veya yevmiye taslağı aralığı tek dosya için fazla büyük |
 | 422 | `IMPORT_FILE_INVALID`, `IMPORT_HAS_ERRORS`, `IMPORT_ROW_FAILED` | Dosya veya satır hatalı; hiçbir kayıt yazılmaz. `details[].field` satırı `rows.N` olarak verir |
+| 422 | `STATEMENT_ACCOUNT_MISMATCH` | Dosyadaki IBAN veya para birimi seçilen hesaba ait değil |
+| 422 | `EINVOICE_NOT_READY` | Onaylı satış faturası değil veya vergi numarası eksik |
 | 422 | `PERIOD_CLOSED` | Dönem kayda kapalı |
 | 422 | `PERIOD_OVERRIDE_REQUIRED` | Dönem `SOFT_CLOSED`; yetkili kullanıcı gerekçe yazmalı |
 | 422 | `PERIOD_NOT_ENDED` | Bitmemiş dönem kilitlenemez |
@@ -130,6 +136,7 @@ Tüm hatalar aynı dört alanı taşır:
 | 500 | `INTERNAL_ERROR` | Beklenmeyen hata |
 | 503 | `TCMB_UNAVAILABLE` | TCMB kur hizmetine ulaşılamıyor |
 | 503 | `BILLING_UNAVAILABLE` | Ödeme sağlayıcısı kapalı veya yanıt vermiyor |
+| 503 | `INBOX_DISABLED`, `EINVOICE_UNAVAILABLE` | Özellik kapalı veya sağlayıcı yanıt vermiyor |
 | 503 | `SERVICE_UNAVAILABLE` | Veritabanı veya Redis erişilemez |
 
 Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdırılmaz.
@@ -138,7 +145,7 @@ Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdı
 
 | Yöntem | Nerede |
 |---|---|
-| **Cursor** (varsayılan) | Yevmiye, cari ekstre, kasa/banka hareketi, belge, denetim izi |
+| **Cursor** (varsayılan) | Yevmiye, cari ekstre, kasa/banka hareketi, banka ekstresi hareketi, belge, denetim izi |
 | **Offset** | Küçük ve yavaş değişen listeler: cari kart, kur, kullanıcı, çek/senet |
 | **Yok** | Tamamı birlikte gereken listeler: hesap planı ağacı, vergi oranları, kasa/banka hesapları, mali dönemler |
 
@@ -174,7 +181,7 @@ Tarih aralığının iki ucu da dahildir. Sıralama alanları izinli listeyle s�
 
 ## 5. `Idempotency-Key`
 
-**Zorunlu:** Durum değiştiren tüm `POST`, `PATCH` ve `DELETE` istekleri. **Muaf:** `/auth` ve `/platform` uçları (tenant kapsamı yoktur), sağlayıcının çağırdığı `/billing/webhooks` ve `/billing/callbacks`, doğal olarak tekrarlanabilen `/billing/checkouts/{id}/complete`.
+**Zorunlu:** Durum değiştiren tüm `POST`, `PATCH` ve `DELETE` istekleri. **Muaf:** `/auth` ve `/platform` uçları (tenant kapsamı yoktur), sağlayıcının çağırdığı `/billing/webhooks`, `/billing/callbacks`, `/inbox/webhook` ve `/einvoice/webhooks`, doğal olarak tekrarlanabilen `/billing/checkouts/{id}/complete`.
 
 Anahtarı istemci üretir (UUID v4). Aynı kullanıcı niyeti için yapılan her yeniden denemede aynı anahtar gönderilir.
 

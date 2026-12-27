@@ -20,4 +20,7 @@ process.env.LOG_LEVEL = 'silent';
 // Testler her tarayıcıya ayrı IP verebilsin diye.
 process.env.TRUST_PROXY = 'true';
 process.env.BILLING_PROVIDER = 'fake';
+process.env.INBOX_DOMAIN = 'belge.example.test';
+process.env.INBOX_WEBHOOK_SECRET = 'uydurma-'.repeat(5);
+process.env.EINVOICE_PROVIDER = 'fake';
 process.env.WEB_ORIGIN = 'http://localhost:3000';

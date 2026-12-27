@@ -14,7 +14,10 @@ import { AuthGuard, AuthModule } from './modules/auth';
 import { BillingModule } from './modules/billing';
 import { CounterpartyModule } from './modules/counterparty';
 import { DocumentModule } from './modules/document';
+import { EInvoiceModule } from './modules/einvoice';
 import { HealthModule } from './modules/health';
+import { InboxModule } from './modules/inbox';
+import { ReconciliationModule } from './modules/reconciliation';
 import { ReportingModule } from './modules/reporting';
 import { PlatformModule } from './modules/platform';
 import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/tenant';
@@ -42,6 +45,9 @@ import { TreasuryModule } from './modules/treasury';
     CounterpartyModule,
     TreasuryModule,
     DocumentModule,
+    ReconciliationModule,
+    InboxModule,
+    EInvoiceModule,
     ReportingModule,
     AssistantModule,
     TenantExportModule,
