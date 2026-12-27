@@ -28,6 +28,7 @@ const MATRIX: Record<Permission, boolean[]> = {
   'document.read': [true, true, true, true, true],
   'ocr.review': [true, true, true, true, false],
   'ocr.approve': [true, true, true, false, false],
+  'assistant.query': [true, true, true, true, true],
   'import.run': [true, true, true, true, false],
 };
 

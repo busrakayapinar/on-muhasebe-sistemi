@@ -99,6 +99,17 @@ export async function upload<T>(
   return schema.parse(await request(path, { method: 'POST', body }));
 }
 
+/** Ses kaydı ham gövdeyle gider; form olsaydı sunucuda geçici dosyaya düşebilirdi. */
+export async function sendAudio<T>(
+  path: string,
+  audio: Blob,
+  schema: ZodType<T, ZodTypeDef, unknown>,
+): Promise<T> {
+  // "audio/webm;codecs=opus" → "audio/webm"
+  const headers = { 'Content-Type': audio.type.split(';')[0] || 'audio/webm' };
+  return schema.parse(await request(path, { method: 'POST', headers, body: audio }));
+}
+
 /** İmzalı adrese doğrudan yükler; API'ye uğramaz ve oturum çerezi taşımaz. */
 export async function putFile(url: string, file: File): Promise<void> {
   let response: Response;

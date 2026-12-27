@@ -30,6 +30,16 @@ export default tseslint.config(
     rules: { 'no-restricted-imports': ['error', { paths: ['pg'] }] },
   },
   {
+    // ADR-011: asistan SQL yazamaz ve veritabanına erişemez; yalnızca rapor servislerini çağırır.
+    files: ['apps/api/src/modules/assistant/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '^(pg|drizzle-orm)(/|$)|infrastructure/database' }] },
+      ],
+    },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     plugins: { '@next/next': next, 'react-hooks': reactHooks },
     languageOptions: { globals: globals.browser },

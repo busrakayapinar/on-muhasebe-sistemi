@@ -26,8 +26,8 @@
 ## 4. Dosya, OCR ve AI Asistan Güvenliği
 - [x] Yüklenen dosyalar magic-bytes (dosya başlığı) kontrolünden geçiyor; maksimum 15 MB sınırı var.
 - [ ] Fatura metinleri LLM'e giderken sistem talimatlarından kesin sınırlarla (`<untrusted_document_data>`) ayrılıyor.
-- [ ] AI Finans Asistanı yalnızca tip güvenli `ReportIntent` enum değerlerini çağırabiliyor; dinamik SQL üretimi mimari olarak imkânsız.
-- [ ] Sesli sorgularda ses verisi bellekte işlenip STT sonrası anında siliniyor.
+- [x] AI Finans Asistanı yalnızca tip güvenli `ReportIntent` enum değerlerini çağırabiliyor; dinamik SQL üretimi mimari olarak imkânsız.
+- [x] Sesli sorgularda ses verisi bellekte işlenip STT sonrası anında siliniyor.
 
 ## 5. KVKK ve Türkiye e-Belge Sınırları `[UZMAN ONAYI]`
 - [ ] Veri Sorumlusu (müşteri şirket) ve Veri İşleyen (SaaS platformu) rolleri Hizmet ve Veri İşleme Sözleşmesi (DPA) ile tanımlandı.

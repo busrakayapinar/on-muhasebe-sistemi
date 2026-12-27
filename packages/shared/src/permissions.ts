@@ -43,6 +43,8 @@ const PERMISSION_ROLES = {
   /** Okunan alanları düzeltir; kesin kayda çevirmek `ocr.approve` ister. */
   'ocr.review': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
   'ocr.approve': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  /** RBAC_MATRIX Not 3: her niyet ayrıca kendi raporunun iznini ister. */
+  'assistant.query': TENANT_ROLES,
   'import.run': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
 } as const satisfies Record<string, readonly TenantRole[]>;
 

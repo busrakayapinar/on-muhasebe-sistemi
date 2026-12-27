@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountingModule } from '../accounting';
 import { AuthModule } from '../auth';
+import { CompanyAccess } from './company-access';
 import { CompanyController } from './company.controller';
 import { CompanyService } from './company.service';
 import { InvitationController } from './invitation.controller';
@@ -14,12 +15,13 @@ import { TenantMembershipGuard } from './tenant-membership.guard';
   imports: [AccountingModule, AuthModule],
   controllers: [CompanyController, InvitationController, MemberController],
   providers: [
+    CompanyAccess,
     CompanyService,
     InvitationService,
     MemberService,
     PermissionGuard,
     TenantMembershipGuard,
   ],
-  exports: [PermissionGuard, TenantMembershipGuard],
+  exports: [CompanyAccess, PermissionGuard, TenantMembershipGuard],
 })
 export class TenantModule {}

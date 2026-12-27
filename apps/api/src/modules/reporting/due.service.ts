@@ -17,6 +17,16 @@ import { amountOf } from './reporting.sql';
 
 const LIST_LIMIT = 100;
 
+/** Bugünden sonra kaç gün ileriye bakılacağı. */
+export interface DueHorizon {
+  documents: number;
+  cheques: number;
+}
+export const DEFAULT_HORIZON: DueHorizon = {
+  documents: DUE_SOON_DAYS,
+  cheques: CHEQUE_HORIZON_DAYS,
+};
+
 /** Şirketin kendi saat dilimindeki bugün. */
 export async function companyToday(tx: Transaction, scope: CompanyScope): Promise<string> {
   const [row] = await tx
@@ -32,14 +42,20 @@ export async function companyToday(tx: Transaction, scope: CompanyScope): Promis
 export class DueService {
   constructor(private readonly database: DatabaseService) {}
 
-  get(scope: CompanyScope): Promise<Due> {
+  get(scope: CompanyScope, horizon = DEFAULT_HORIZON): Promise<Due> {
     return this.database.withTenantContext(scope, async (tx) =>
-      this.read(tx, scope, await companyToday(tx, scope), LIST_LIMIT),
+      this.read(tx, scope, await companyToday(tx, scope), LIST_LIMIT, horizon),
     );
   }
 
   /** `limit` her bölüm için ayrıdır; toplamlar bütün kayıtları kapsar. */
-  async read(tx: Transaction, scope: CompanyScope, today: string, limit: number): Promise<Due> {
+  async read(
+    tx: Transaction,
+    scope: CompanyScope,
+    today: string,
+    limit: number,
+    horizon = DEFAULT_HORIZON,
+  ): Promise<Due> {
     const { rows } = await tx.execute<{
       id: string;
       bucket: DueBucket;
@@ -66,7 +82,7 @@ export class DueService {
         JOIN journal_lines l ON l.tenant_id = d.tenant_id AND l.company_id = d.company_id
           AND l.journal_entry_id = d.journal_entry_id AND l.line_no = 1
         WHERE d.tenant_id = ${scope.tenantId} AND d.company_id = ${scope.companyId}
-          AND d.due_date <= ${today}::date + ${DUE_SOON_DAYS}::int
+          AND d.due_date <= ${today}::date + ${horizon.documents}::int
           AND s.status = 'POSTED' AND s.open_amount > 0
         UNION ALL
         SELECT c.id, c.counterparty_id, c.serial_no, c.type, c.due_date, c.currency, c.amount,
@@ -80,7 +96,7 @@ export class DueService {
           AND l.journal_entry_id = e.id AND l.line_no = 1
         WHERE c.tenant_id = ${scope.tenantId} AND c.company_id = ${scope.companyId}
           AND c.status = 'PORTFOLIO'
-          AND c.due_date <= ${today}::date + ${CHEQUE_HORIZON_DAYS}::int
+          AND c.due_date <= ${today}::date + ${horizon.cheques}::int
       ), ranked AS (
         SELECT due.*,
           row_number() OVER (PARTITION BY bucket ORDER BY due_date, id) AS position,

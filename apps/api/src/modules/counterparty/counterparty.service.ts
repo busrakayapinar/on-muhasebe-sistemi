@@ -93,6 +93,17 @@ export class CounterpartyService {
     );
   }
 
+  /** Asistan, sorudaki adı bununla eşler; pasif kartların da bakiyesi olabilir. */
+  names(scope: CompanyScope): Promise<{ id: string; name: string }[]> {
+    return this.database.withTenantContext(scope, (tx) =>
+      tx
+        .select({ id: counterparties.id, name: counterparties.name })
+        .from(counterparties)
+        .where(this.own(scope))
+        .orderBy(sql`search_fold(${counterparties.name})`, asc(counterparties.id)),
+    );
+  }
+
   async create(
     tx: Transaction,
     scope: CompanyScope,

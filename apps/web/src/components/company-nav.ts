@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   ListTree,
   type LucideIcon,
+  MessageCircleQuestion,
   Percent,
   ReceiptText,
   ScanText,
@@ -20,6 +21,7 @@ import {
 interface Item {
   key:
     | 'dashboard'
+    | 'assistant'
     | 'documents'
     | 'documentFiles'
     | 'payments'
@@ -44,7 +46,13 @@ interface Group {
 
 /** Şirket içi menünün tek tanımı; masaüstü yan menüsü ve mobil menü aynı listeyi çizer. */
 export const COMPANY_NAV: readonly Group[] = [
-  { key: null, items: [{ key: 'dashboard', path: '', icon: LayoutDashboard }] },
+  {
+    key: null,
+    items: [
+      { key: 'dashboard', path: '', icon: LayoutDashboard },
+      { key: 'assistant', path: '/assistant', icon: MessageCircleQuestion },
+    ],
+  },
   {
     key: 'daily',
     items: [

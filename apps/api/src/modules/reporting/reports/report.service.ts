@@ -36,8 +36,7 @@ export class ReportService {
 
   /** Ekran görünümü: uzun bölümün ilk satırları ve bütün satırları kapsayan toplamı. */
   async preview(scope: CompanyScope, query: ReportQuery): Promise<Report> {
-    assertReadable(scope, query.type);
-    const document = await this.build(scope, query);
+    const document = await this.read(scope, query);
     return {
       ...document,
       truncated: document.sections.some(({ rows }) => rows.length > PREVIEW_ROWS),
@@ -48,6 +47,12 @@ export class ReportService {
           .map(({ style, cells }) => ({ style, cells })),
       })),
     };
+  }
+
+  /** Kısaltılmamış rapor; izin burada yeniden denetlenir. */
+  async read(scope: CompanyScope, query: ReportQuery): Promise<ReportDocument> {
+    assertReadable(scope, query.type);
+    return this.build(scope, query);
   }
 
   /** Bütün sorgular aynı veri anını görür; `dataCutoffAt` o andır. */

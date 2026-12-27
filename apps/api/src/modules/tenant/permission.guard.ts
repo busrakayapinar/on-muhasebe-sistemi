@@ -1,16 +1,13 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { hasPermission, type TenantRole, uuidSchema } from '@on-muhasebe/shared';
-import { and, eq } from 'drizzle-orm';
+import { hasPermission, uuidSchema } from '@on-muhasebe/shared';
 import {
   ACCESS_RULE,
   type AccessRule,
   type AppRequest,
-  type TenantContext,
 } from '../../common/access/access.decorator';
 import { forbidden, notFound } from '../../common/errors/app.exception';
-import { DatabaseService } from '../../infrastructure/database/database.service';
-import { companies, companyPermissions } from '../../infrastructure/database/schema';
+import { CompanyAccess } from './company-access';
 
 /**
  * URL'deki `companyId` için rolü çözer (RBAC_MATRIX Bölüm 4). Kullanıcının göremediği şirket
@@ -20,7 +17,7 @@ import { companies, companyPermissions } from '../../infrastructure/database/sch
 export class PermissionGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly database: DatabaseService,
+    private readonly access: CompanyAccess,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -37,35 +34,12 @@ export class PermissionGuard implements CanActivate {
       if (typeof companyId !== 'string' || !uuidSchema.safeParse(companyId).success) {
         throw notFound();
       }
-      const company = await this.findCompany(request.tenant, companyId);
-      if (!company?.role) throw notFound();
-      request.tenant = { ...request.tenant, companyId, ...company };
+      const company = await this.access.company(request.tenant, companyId);
+      if (!company) throw notFound();
+      request.tenant = company;
     }
     const { role } = request.tenant;
     if (rule.permission && !(role && hasPermission(role, rule.permission))) throw forbidden();
     return true;
-  }
-
-  private async findCompany(tenant: TenantContext, companyId: string) {
-    const [row] = await this.database.withTenantContext({ ...tenant, companyId }, (tx) =>
-      tx
-        .select({
-          permissionSet: companyPermissions.permissionSet,
-          baseCurrency: companies.baseCurrency,
-        })
-        .from(companies)
-        .leftJoin(
-          companyPermissions,
-          and(
-            eq(companyPermissions.tenantId, companies.tenantId),
-            eq(companyPermissions.companyId, companies.id),
-            eq(companyPermissions.userId, tenant.userId),
-          ),
-        )
-        .where(and(eq(companies.tenantId, tenant.tenantId), eq(companies.id, companyId))),
-    );
-    if (!row) return null;
-    const role = tenant.role ?? (row.permissionSet as TenantRole | null);
-    return { role, baseCurrency: row.baseCurrency };
   }
 }

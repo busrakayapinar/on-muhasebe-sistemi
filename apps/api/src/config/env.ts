@@ -25,6 +25,12 @@ const envSchema = z.object({
   S3_BUCKET: z.string().min(3),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
+  // Yerel ses tanıma servisi. Kimlik doğrulaması yoktur; yalnızca iç ağdan erişilmelidir.
+  STT_URL: z
+    .string()
+    .url()
+    .regex(/^https?:\/\//)
+    .default('http://127.0.0.1:8001'),
   APP_SECRET_KEY: z.string().min(32),
   SMTP_URL: z
     .string()
