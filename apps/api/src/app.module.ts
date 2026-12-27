@@ -8,7 +8,9 @@ import { AuditLogInterceptor } from './common/audit/audit-log.interceptor';
 import { createHttpLoggerOptions } from './common/logging/logger.options';
 import { type Env, parseEnv } from './config/env';
 import { InfrastructureModule } from './infrastructure/infrastructure.module';
+import { AccountingModule } from './modules/accounting';
 import { AuthGuard, AuthModule } from './modules/auth';
+import { CounterpartyModule } from './modules/counterparty';
 import { HealthModule } from './modules/health';
 import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/tenant';
 
@@ -28,6 +30,8 @@ import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/
     InfrastructureModule,
     AuthModule,
     TenantModule,
+    AccountingModule,
+    CounterpartyModule,
     HealthModule,
   ],
   providers: [

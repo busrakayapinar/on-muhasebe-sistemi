@@ -37,6 +37,8 @@ export interface AuthContext {
 export interface TenantContext extends TenantScope {
   /** Tenant düzeyinde yalnızca sahip rol taşır; şirket yolunda o şirketteki roldür. */
   role: TenantRole | null;
+  /** Yalnızca şirket yolunda dolu. */
+  baseCurrency?: string;
 }
 
 export interface AppRequest extends Request {

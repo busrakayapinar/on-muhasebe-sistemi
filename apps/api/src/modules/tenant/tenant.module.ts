@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AccountingModule } from '../accounting';
 import { AuthModule } from '../auth';
 import { CompanyController } from './company.controller';
 import { CompanyService } from './company.service';
@@ -10,7 +11,7 @@ import { PermissionGuard } from './permission.guard';
 import { TenantMembershipGuard } from './tenant-membership.guard';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AccountingModule, AuthModule],
   controllers: [CompanyController, InvitationController, MemberController],
   providers: [
     CompanyService,

@@ -28,3 +28,10 @@ export type DocumentDirection = (typeof DOCUMENT_DIRECTIONS)[number];
 export const LOCALES = ['tr', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = 'tr';
+
+/** `currencies` tablosundaki satırlarla aynı küme. */
+export const CURRENCIES = ['TRY', 'USD', 'EUR', 'GBP'] as const;
+export type Currency = (typeof CURRENCIES)[number];
+
+export const EXCHANGE_RATE_SOURCES = ['TCMB', 'MANUAL'] as const;
+export type ExchangeRateSource = (typeof EXCHANGE_RATE_SOURCES)[number];

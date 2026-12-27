@@ -19,17 +19,20 @@ import { Button } from './ui/button';
 import { Input, Select } from './ui/form-controls';
 
 type Label = keyof (typeof tr)['Fields'];
+type ErrorKey = keyof (typeof tr)['FieldErrors'];
 
 export interface FormField<T extends FieldValues> {
   name: Path<T>;
   label?: Label;
   hint?: Label;
-  type?: 'text' | 'email' | 'password';
+  type?: 'text' | 'email' | 'password' | 'date';
   autoComplete?: string;
-  inputMode?: 'numeric' | 'text';
+  inputMode?: 'numeric' | 'decimal' | 'text';
   /** Boş bırakılan alan `null` gönderilir. */
   optional?: boolean;
   options?: readonly { value: string; label: string }[];
+  /** Metin olmayan veya ekranda farklı yazılan değerler (sayı, etiket listesi, ondalık). */
+  codec?: { format: (value: unknown) => string; parse: (text: string) => unknown };
 }
 
 interface Props<T extends FieldValues> {
@@ -43,14 +46,36 @@ interface Props<T extends FieldValues> {
   children?: ReactNode;
 }
 
+/** Kutudaki metni şemanın beklediği değere çevirir. */
+function decode<T extends FieldValues>(fields: readonly FormField<T>[], values: T): T {
+  const result: Record<string, unknown> = { ...values };
+  for (const { name, codec } of fields) {
+    if (codec) result[name] = codec.parse(String(result[name] ?? ''));
+  }
+  return result as T;
+}
+
+function encode<T extends FieldValues>(
+  fields: readonly FormField<T>[],
+  values: DefaultValues<T>,
+): DefaultValues<T> {
+  const result: Record<string, unknown> = { ...values };
+  for (const { name, codec } of fields) {
+    if (codec) result[name] = codec.format(result[name]);
+  }
+  return result as DefaultValues<T>;
+}
+
 /** Sunucuyla aynı Zod şemasını kullanan form; sunucu yine de kendi doğrulamasını yapar. */
 export function SchemaForm<T extends FieldValues>(props: Props<T>) {
   const t = useTranslations('Fields');
   const errorText = useTranslations('FieldErrors');
   const id = useId();
+  const validate = zodResolver(props.schema as never) as unknown as Resolver<T>;
   const form = useForm<T>({
-    resolver: zodResolver(props.schema as never) as unknown as Resolver<T>,
-    ...(props.defaultValues ? { defaultValues: props.defaultValues } : {}),
+    resolver: (values, context, options) =>
+      validate(decode(props.fields, values), context, options),
+    ...(props.defaultValues ? { defaultValues: encode(props.fields, props.defaultValues) } : {}),
   });
   const mutation = useMutation({
     mutationFn: props.onSubmit,
@@ -64,9 +89,10 @@ export function SchemaForm<T extends FieldValues>(props: Props<T>) {
       }
     },
   });
-  const messageFor = (name: string) => {
-    const key = name as Parameters<typeof errorText.has>[0];
-    return errorText.has(key) ? errorText(key) : errorText('other');
+  // Aynı adlı alan başka formda farklı anlam taşıyabilir (MFA kodu, vergi kodu): önce etiket.
+  const messageFor = ({ label, name }: FormField<T>) => {
+    const key = [label, name].find((item) => item && errorText.has(item as ErrorKey));
+    return errorText((key ?? 'other') as ErrorKey);
   };
 
   return (
@@ -112,7 +138,7 @@ export function SchemaForm<T extends FieldValues>(props: Props<T>) {
             )}
             {invalid ? (
               <p id={described} className="text-sm text-destructive">
-                {messageFor(field.name)}
+                {messageFor(field)}
               </p>
             ) : field.hint ? (
               <p id={described} className="text-sm text-muted-foreground">

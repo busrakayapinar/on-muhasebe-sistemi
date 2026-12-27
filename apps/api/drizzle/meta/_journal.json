@@ -22,6 +22,20 @@
       "when": 1798031202635,
       "tag": "0002_rls_ve_yetkiler",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798033448638,
+      "tag": "0003_ana_veri",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798033450831,
+      "tag": "0004_ana_veri_rls_ve_sistem_verisi",
+      "breakpoints": true
     }
   ]
 }

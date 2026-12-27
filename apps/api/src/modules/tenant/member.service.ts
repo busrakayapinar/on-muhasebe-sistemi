@@ -7,6 +7,7 @@ import {
 } from '@on-muhasebe/shared';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import type { TenantContext } from '../../common/access/access.decorator';
+import type { CompanyScope } from '../../common/access/company-scope';
 import { AuditService } from '../../common/audit/audit.service';
 import { AppException, forbidden, notFound } from '../../common/errors/app.exception';
 import { DatabaseService } from '../../infrastructure/database/database.service';
@@ -19,13 +20,6 @@ import {
   users,
 } from '../../infrastructure/database/schema';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
-
-export type CompanyScope = TenantContext & { companyId: string };
-
-export function companyScope(scope: TenantContext): CompanyScope {
-  if (!scope.companyId) throw notFound();
-  return { ...scope, companyId: scope.companyId };
-}
 
 @Injectable()
 export class MemberService {

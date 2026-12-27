@@ -308,7 +308,7 @@ it('kritik işlemler denetim izine yazılır; vergi numarası ve e-posta maskele
   await a.browser.send('patch', `/companies/${first.id}/members/${member.id}`, {
     role: 'FINANCE_STAFF',
   });
-  await a.browser.send('patch', `/companies/${first.id}`, { ...update, taxNumber: '9876543210' });
+  await a.browser.send('patch', `/companies/${first.id}`, { ...update, taxNumber: '4840847211' });
   const rows = await query<{ action: string; before_json: unknown; after_json: unknown }>(
     { user: a.id, tenant: await tenantOf(a.browser) },
     'SELECT * FROM audit_logs WHERE tenant_id IS NOT NULL',

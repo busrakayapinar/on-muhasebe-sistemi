@@ -5,14 +5,16 @@
 **Branch:** `feat/faz-04-master-data`
 
 ## Görev Listesi (TODO)
-- [ ] Veritabanı tablolarını oluştur: `accounts`, `counterparties`, `tax_rates`, `currencies`, `exchange_rates`.
-- [ ] Yeni şirket oluşturulduğunda otomatik yüklenen **Türkiye Ön Muhasebe & Tek Düzen Uyumlu Varsayılan Hesap Planı Seed** verisini hazırla (100 Kasa, 102 Bankalar, 120 Alıcılar, 191 İndirilecek KDV, 320 Satıcılar, 391 Hesaplanan KDV, 600 Yurtiçi Satışlar, 770 Genel Yönetim Giderleri vb.).
-- [ ] Cari Kart (Müşteri/Tedarikçi) CRUD API ve arayüzü: VKN/TCKN format doğrulaması (10/11 hane algoritma kontrolü), IBAN doğrulaması, ödeme vadesi (gün), risk limiti ve etiketleme.
-- [ ] Tarih bazlı KDV/Vergi oranı yönetimi (`valid_from` / `valid_to` ile geçmiş oranların bozulmaması).
-- [ ] Çoklu para birimi (TRY, USD, EUR, GBP) ve günlük kur kaydı (TCMB veya manuel kur girişi + kur kaynağı/tarihi saklama).
-- [ ] Frontend ekranları: Ağaç yapılı Hesap Planı görüntüleyici, Cari Kart listesi (hızlı arama, bakiye özeti) ve Cari Kart detay/ekleme modalı.
+- [x] Veritabanı tablolarını oluştur: `accounts`, `counterparties`, `tax_rates`, `currencies`, `exchange_rates`.
+- [x] Yeni şirket oluşturulduğunda otomatik yüklenen **Türkiye Ön Muhasebe & Tek Düzen Uyumlu Varsayılan Hesap Planı Seed** verisini hazırla (100 Kasa, 102 Bankalar, 120 Alıcılar, 191 İndirilecek KDV, 320 Satıcılar, 391 Hesaplanan KDV, 600 Yurtiçi Satışlar, 770 Genel Yönetim Giderleri vb.).
+- [x] Cari Kart (Müşteri/Tedarikçi) CRUD API ve arayüzü: VKN/TCKN format doğrulaması (10/11 hane algoritma kontrolü), IBAN doğrulaması, ödeme vadesi (gün), risk limiti ve etiketleme.
+- [x] Tarih bazlı KDV/Vergi oranı yönetimi (`valid_from` / `valid_to` ile geçmiş oranların bozulmaması).
+- [x] Çoklu para birimi (TRY, USD, EUR, GBP) ve günlük kur kaydı (TCMB veya manuel kur girişi + kur kaynağı/tarihi saklama).
+- [x] Frontend ekranları: Ağaç yapılı Hesap Planı görüntüleyici, Cari Kart listesi (hızlı arama, bakiye özeti) ve Cari Kart detay/ekleme modalı.
 
 ## Çıkış ve Kabul Kriterleri
-- [ ] Yeni şirket açıldığında varsayılan hesap planı ve vergi oranları otomatik oluşuyor.
-- [ ] Geçersiz VKN/TCKN veya IBAN sunucu tarafında Zod ile reddediliyor.
-- [ ] Kur ve vergi hesaplamaları `Decimal.js` ile kuruş sapması olmadan birim testlerinden geçiyor.
+- [x] Yeni şirket açıldığında varsayılan hesap planı ve vergi oranları otomatik oluşuyor.
+- [x] Geçersiz VKN/TCKN veya IBAN sunucu tarafında Zod ile reddediliyor.
+- [x] Kur ve vergi hesaplamaları `Decimal.js` ile kuruş sapması olmadan birim testlerinden geçiyor.
+
+> **Not:** Kararlar [ADR-006](../docs/adr/006-ana-veri-vergi-ve-kur.md) içindedir. Cari bakiye, yevmiye defteri Faz 5'te eklenene kadar 0 döner.

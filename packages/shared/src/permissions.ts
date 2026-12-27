@@ -14,9 +14,14 @@ export type TenantRole = (typeof TENANT_ROLES)[number];
 const PERMISSION_ROLES = {
   'tenant.manage': ['TENANT_OWNER'],
   'company.create': ['TENANT_OWNER'],
+  /** Hesap planı, vergi, kur ve cari kartları okumak da bu izindir: matriste herkes görür. */
   'company.read': TENANT_ROLES,
   'company.manage': ['TENANT_OWNER', 'COMPANY_ADMIN'],
   'member.manage': ['TENANT_OWNER', 'COMPANY_ADMIN'],
+  'account.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  'tax.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  'counterparty.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
+  'counterparty.risk_limit': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
 } as const satisfies Record<string, readonly TenantRole[]>;
 
 export type Permission = keyof typeof PERMISSION_ROLES;

@@ -138,13 +138,13 @@ describe('veritabanı rolü ve şema', () => {
     expect(rows).toEqual([{ rolname: 'app_user', rolsuper: false, rolbypassrls: false, owned: 0 }]);
   });
 
-  it('roles dışındaki her tabloda RLS açık ve zorunludur', async () => {
+  it('salt okunur sistem listeleri dışındaki her tabloda RLS açık ve zorunludur', async () => {
     const { rows } = await db.query(
       `SELECT relname FROM pg_class
        WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')
          AND NOT (relrowsecurity AND relforcerowsecurity) ORDER BY relname`,
     );
-    expect(rows.map((row) => row.relname)).toEqual(['roles']);
+    expect(rows.map((row) => row.relname)).toEqual(['currencies', 'roles']);
   });
 });
 

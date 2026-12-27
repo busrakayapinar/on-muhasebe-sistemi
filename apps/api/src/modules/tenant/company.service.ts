@@ -9,9 +9,11 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import type { TenantContext } from '../../common/access/access.decorator';
 import { AuditService } from '../../common/audit/audit.service';
 import { AppException, notFound } from '../../common/errors/app.exception';
+import { onConstraint } from '../../common/errors/constraint-error';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { companies, companyPermissions } from '../../infrastructure/database/schema';
-import type { Transaction } from '../../infrastructure/database/tenant-context';
+import { setContext, type Transaction } from '../../infrastructure/database/tenant-context';
+import { AccountService } from '../accounting';
 
 type CompanyRow = typeof companies.$inferSelect;
 
@@ -31,27 +33,25 @@ const auditView = ({ legalName, taxOffice, taxNumber }: CompanyRow) => ({
   taxNumber,
 });
 
-/** Drizzle, PostgreSQL hatasını `cause` içinde taşır. */
-async function rejectDuplicateTaxNumber<T>(run: Promise<T>): Promise<T> {
-  try {
-    return await run;
-  } catch (error) {
-    const cause = (error as { cause?: { constraint?: string } }).cause;
-    if (cause?.constraint !== 'companies_tenant_tax_number') throw error;
-    throw new AppException(
-      409,
-      'COMPANY_ALREADY_EXISTS',
-      'Bu vergi numarasıyla kayıtlı bir şirketiniz var.',
-      [{ field: 'taxNumber', issue: 'DUPLICATE' }],
-    );
-  }
-}
+const rejectDuplicateTaxNumber = <T>(run: PromiseLike<T>): Promise<T> =>
+  onConstraint(
+    run,
+    (constraint) => constraint === 'companies_tenant_tax_number',
+    () =>
+      new AppException(
+        409,
+        'COMPANY_ALREADY_EXISTS',
+        'Bu vergi numarasıyla kayıtlı bir şirketiniz var.',
+        [{ field: 'taxNumber', issue: 'DUPLICATE' }],
+      ),
+  );
 
 @Injectable()
 export class CompanyService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly accounts: AccountService,
   ) {}
 
   /** Sahip tüm şirketleri, diğer üyeler yalnızca atandıklarını görür. */
@@ -91,6 +91,14 @@ export class CompanyService {
         .execute(),
     );
     if (!row) throw new Error('Şirket oluşturulamadı');
+    // Hesap planı yalnızca kendi şirketinin bağlamında yazılabilir. Şirketle aynı transaction'dadır:
+    // plan yüklenemezse şirket de oluşmaz. Vergi oranları sistem genelidir, kopyalanmaz.
+    await setContext(tx, { ...scope, companyId: row.id });
+    const defaultAccounts = await this.accounts.insertDefaults(tx, {
+      tenantId: scope.tenantId,
+      companyId: row.id,
+    });
+    await setContext(tx, scope);
     await this.audit.record(tx, {
       action: 'company.created',
       entityType: 'company',
@@ -98,7 +106,7 @@ export class CompanyService {
       actorUserId: scope.userId,
       tenantId: scope.tenantId,
       companyId: row.id,
-      after: auditView(row),
+      after: { ...auditView(row), defaultAccounts },
     });
     return toCompany(row, scope.role as TenantRole);
   }

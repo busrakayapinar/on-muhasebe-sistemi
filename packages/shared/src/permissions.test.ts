@@ -8,6 +8,10 @@ const MATRIX: Record<Permission, boolean[]> = {
   'company.read': [true, true, true, true, true],
   'company.manage': [true, true, false, false, false],
   'member.manage': [true, true, false, false, false],
+  'account.manage': [true, true, true, false, false],
+  'tax.manage': [true, true, true, false, false],
+  'counterparty.manage': [true, true, true, true, false],
+  'counterparty.risk_limit': [true, true, true, false, false],
 };
 
 describe('izin matrisi', () => {

@@ -65,11 +65,12 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 
 ### Finansal Çekirdek (Double-Entry & Immutable)
 - `accounts`: `id, tenant_id, company_id, code, name, type (ASSET|LIABILITY|EQUITY|REVENUE|EXPENSE), parent_id, is_system, is_active, version`
-- `counterparties`: `id, tenant_id, company_id, type (CUSTOMER|VENDOR|BOTH), name, tax_number, email, phone, risk_limit, is_active, version`
-- `tax_rates`: `id, tenant_id, country_code, name, rate (NUMERIC(7,4)), valid_from, valid_to`
+- `counterparties`: `id, tenant_id, company_id, type (CUSTOMER|VENDOR|BOTH), name, tax_number, email, phone, iban, payment_term_days, risk_limit, tags, is_active, version`
+- `currencies`: `code, name, minor_unit` (Sistem geneli, salt okunur)
+- `tax_rates`: `id, tenant_id, company_id, country_code, code, name, rate (NUMERIC(7,4)), valid_from, valid_to` (Şirket oranı aynı koddaki sistem oranının yerine geçer, bkz. ADR-006)
 - `withholding_rates`: `id, tenant_id, country_code, tax_type (VAT|INCOME), code, name, numerator, denominator, buyer_scope, valid_from, valid_to` (`tax_rates` ve bu tabloda `tenant_id` boşsa satır sistem genelidir: herkes okur, uygulama rolü değiştiremez)
 - `statutory_limits`: `id, country_code, code, amount (NUMERIC(19,4)), currency, valid_from, valid_to` (Sistem geneli yıllık hadler)
-- `exchange_rates`: `id, base_currency, quote_currency, rate (NUMERIC(19,8)), rate_date, source` (Sistem geneli)
+- `exchange_rates`: `id, tenant_id, company_id, base_currency, quote_currency, rate (NUMERIC(19,8)), rate_date, source (TCMB|MANUAL)` (Şirket kapsamlı, bkz. ADR-006)
 - `fiscal_periods`: `id, tenant_id, company_id, year, month, status (OPEN|SOFT_CLOSED|LOCKED), closed_by, closed_at`
 - `entry_counters`: `tenant_id, company_id, fiscal_year, last_no` (`entry_no` onay anında buradan verilir)
 - `financial_documents`: `id, tenant_id, company_id, document_type (INVOICE|RECEIPT|SELF_EMPLOYMENT_RECEIPT|PRODUCER_RECEIPT), direction (INCOMING|OUTGOING), is_return, document_no, document_date, due_date, counterparty_id, currency, exchange_rate, rate_date, rate_source, net_total, vat_total, vat_withheld_total, income_tax_withheld_total, other_deductions_total, payable_total, status (DRAFT|POSTED), document_file_id, journal_entry_id, version`

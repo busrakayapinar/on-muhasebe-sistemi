@@ -1,6 +1,8 @@
 import { z } from 'zod';
+import { CURRENCIES } from './enums';
+import { taxNumberSchema } from './identifiers';
 import { COMPANY_ROLES, TENANT_ROLES } from './permissions';
-import { currencyCodeSchema, uuidSchema } from './schemas';
+import { uuidSchema } from './schemas';
 
 export const PASSWORD_MIN = 12;
 
@@ -42,15 +44,13 @@ export const mfaDisableSchema = z
   .strict();
 export const activeTenantSchema = z.object({ tenantId: uuidSchema }).strict();
 
-/** VKN 10, TCKN (şahıs şirketi) 11 hanedir. */
-const taxNumberSchema = z.string().regex(/^\d{10,11}$/);
 const companyFields = {
   legalName: name(200),
   taxOffice: name(120).nullable(),
   taxNumber: taxNumberSchema.nullable(),
 };
 export const createCompanySchema = z
-  .object({ ...companyFields, baseCurrency: currencyCodeSchema.default('TRY') })
+  .object({ ...companyFields, baseCurrency: z.enum(CURRENCIES).default('TRY') })
   .strict();
 export const updateCompanySchema = z
   .object({ ...companyFields, version: z.number().int().positive() })

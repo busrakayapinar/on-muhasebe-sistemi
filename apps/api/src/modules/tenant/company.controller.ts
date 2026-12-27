@@ -20,12 +20,13 @@ import {
   type TenantContext,
   TenantMember,
 } from '../../common/access/access.decorator';
+import { companyScope } from '../../common/access/company-scope';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { UuidParamPipe } from '../../common/validation/uuid-param.pipe';
 import { ZodPipe } from '../../common/validation/zod.pipe';
 import { CompanyService } from './company.service';
 import { InvitationService } from './invitation.service';
-import { companyScope, MemberService } from './member.service';
+import { MemberService } from './member.service';
 
 const IdempotencyHeader = () => ApiHeader({ name: 'Idempotency-Key', required: true });
 

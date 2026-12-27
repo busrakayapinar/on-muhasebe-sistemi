@@ -9,6 +9,7 @@ import type {
 } from '@on-muhasebe/shared';
 import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
 import type { TenantContext } from '../../common/access/access.decorator';
+import type { CompanyScope } from '../../common/access/company-scope';
 import { AuditService } from '../../common/audit/audit.service';
 import { createToken, sha256 } from '../../common/crypto/tokens';
 import { AppException, forbidden, notFound } from '../../common/errors/app.exception';
@@ -27,7 +28,7 @@ import { setContext, type Transaction } from '../../infrastructure/database/tena
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { RateLimiter } from '../../infrastructure/redis/rate-limiter.service';
 import { AuthService, type Client, PasswordService } from '../auth';
-import { canAssign, type CompanyScope } from './member.service';
+import { canAssign } from './member.service';
 
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 type InvitationRow = typeof invitations.$inferSelect;

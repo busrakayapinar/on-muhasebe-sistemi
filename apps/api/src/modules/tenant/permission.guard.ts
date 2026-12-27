@@ -37,19 +37,22 @@ export class PermissionGuard implements CanActivate {
       if (typeof companyId !== 'string' || !uuidSchema.safeParse(companyId).success) {
         throw notFound();
       }
-      const role = await this.companyRole(request.tenant, companyId);
-      if (!role) throw notFound();
-      request.tenant = { ...request.tenant, companyId, role };
+      const company = await this.findCompany(request.tenant, companyId);
+      if (!company?.role) throw notFound();
+      request.tenant = { ...request.tenant, companyId, ...company };
     }
     const { role } = request.tenant;
     if (rule.permission && !(role && hasPermission(role, rule.permission))) throw forbidden();
     return true;
   }
 
-  private async companyRole(tenant: TenantContext, companyId: string): Promise<TenantRole | null> {
+  private async findCompany(tenant: TenantContext, companyId: string) {
     const [row] = await this.database.withTenantContext({ ...tenant, companyId }, (tx) =>
       tx
-        .select({ permissionSet: companyPermissions.permissionSet })
+        .select({
+          permissionSet: companyPermissions.permissionSet,
+          baseCurrency: companies.baseCurrency,
+        })
         .from(companies)
         .leftJoin(
           companyPermissions,
@@ -62,6 +65,7 @@ export class PermissionGuard implements CanActivate {
         .where(and(eq(companies.tenantId, tenant.tenantId), eq(companies.id, companyId))),
     );
     if (!row) return null;
-    return tenant.role ?? (row.permissionSet as TenantRole | null);
+    const role = tenant.role ?? (row.permissionSet as TenantRole | null);
+    return { role, baseCurrency: row.baseCurrency };
   }
 }

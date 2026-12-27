@@ -19,7 +19,7 @@ Kök yol: `/api/v1`
 - Kaynak adları İngilizce, çoğul ve `kebab-case`; JSON alanları `camelCase`.
 - `tenantId` URL'de, gövdede veya başlıkta kabul edilmez; aktif tenant sunucudaki oturumdan gelir. Tek istisna `/platform` uçlarıdır.
 - `companyId` yalnızca seçimdir, yetki kanıtı değildir. Her istekte üyelik ve izin veritabanından doğrulanır.
-- URL ve sorgu dizesine VKN, TCKN, e-posta, IBAN veya token yazılmaz.
+- URL ve sorgu dizesine VKN, TCKN, e-posta, IBAN veya token yazılmaz. Bunlarla arama yapan liste `POST .../search` ucudur; yalnızca okur ve `Idempotency-Key` istemez.
 - Kırıcı değişiklik `/api/v2` gerektirir. İsteğe bağlı alan eklemek kırıcı değildir.
 
 | Metot | Kullanım | Başarı kodu |
@@ -87,15 +87,20 @@ Tüm hatalar aynı dört alanı taşır:
 | 409 | `VERSION_CONFLICT` | Taslak başkası tarafından değiştirilmiş |
 | 409 | `COMPANY_ALREADY_EXISTS` | Vergi numarası tenant içinde kayıtlı |
 | 409 | `ALREADY_MEMBER`, `MEMBER_DISABLED` | Davet edilen kişi zaten üye veya üyeliği kapalı |
+| 409 | `COUNTERPARTY_ALREADY_EXISTS` | Vergi numarası şirketin cari kartlarında kayıtlı |
+| 409 | `COUNTERPARTY_IN_USE` | Hareketi olan cari kart silinemez |
+| 409 | `TAX_RATE_OVERLAP` | Aynı vergide bu tarihte veya sonrasında başlayan oran var |
 | 409 | `LAST_OWNER` | Son `TenantOwner` kaldırılamaz |
 | 409 | `MFA_ALREADY_ENABLED` | MFA zaten açık |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Aynı anahtarlı istek sürüyor |
 | 413 | `FILE_TOO_LARGE` | 15 MB sınırı aşıldı |
 | 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |
 | 422 | `PERIOD_CLOSED` | Dönem kayda kapalı |
+| 422 | `TCMB_RATE_NOT_FOUND`, `TCMB_REQUIRES_TRY` | Bülten yok veya şirketin ana para birimi TRY değil |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Aynı anahtar, farklı istek |
 | 429 | `RATE_LIMITED` | `Retry-After` başlığıyla |
 | 500 | `INTERNAL_ERROR` | Beklenmeyen hata |
+| 503 | `TCMB_UNAVAILABLE` | TCMB kur hizmetine ulaşılamıyor |
 | 503 | `SERVICE_UNAVAILABLE` | Veritabanı veya Redis erişilemez |
 
 Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdırılmaz.
@@ -105,7 +110,8 @@ Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdı
 | Yöntem | Nerede |
 |---|---|
 | **Cursor** (varsayılan) | Yevmiye, cari ekstre, kasa/banka hareketi, belge, denetim izi |
-| **Offset** | Küçük ve yavaş değişen listeler: hesap planı, cari kart, kullanıcı |
+| **Offset** | Küçük ve yavaş değişen listeler: cari kart, kur, kullanıcı |
+| **Yok** | Tamamı birlikte gereken listeler: hesap planı ağacı, vergi oranları |
 
 Bir uç yalnızca bir yöntemi destekler.
 

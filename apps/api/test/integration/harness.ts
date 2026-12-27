@@ -155,7 +155,7 @@ export function expectStatus(status: number) {
 
 /** Uygulama rolüyle, verilen kapsamda doğrudan SQL okur. */
 export async function query<T>(
-  context: { user?: string; tenant?: string },
+  context: { user?: string; tenant?: string; company?: string },
   sql: string,
   params: unknown[] = [],
 ): Promise<T[]> {
@@ -163,8 +163,9 @@ export async function query<T>(
   await client.connect();
   try {
     await client.query(
-      `SELECT set_config('app.current_user_id', $1, false), set_config('app.current_tenant_id', $2, false)`,
-      [context.user ?? '', context.tenant ?? ''],
+      `SELECT set_config('app.current_user_id', $1, false), set_config('app.current_tenant_id', $2, false),
+              set_config('app.current_company_id', $3, false)`,
+      [context.user ?? '', context.tenant ?? '', context.company ?? ''],
     );
     return (await client.query(sql, params)).rows as T[];
   } finally {

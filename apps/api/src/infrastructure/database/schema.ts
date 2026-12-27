@@ -1,12 +1,16 @@
+import { ACCOUNT_TYPES, COUNTERPARTY_TYPES, EXCHANGE_RATE_SOURCES } from '@on-muhasebe/shared';
 import { sql } from 'drizzle-orm';
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
   smallint,
   text,
@@ -283,4 +287,156 @@ export const idempotencyRecords = pgTable(
     expiresAt: time('expires_at').notNull(),
   },
   (t) => [unique('idempotency_records_key').on(t.tenantId, t.userId, t.key)],
+);
+
+/** Sistem geneli liste; uygulama rolü yalnızca okur. */
+export const currencies = pgTable(
+  'currencies',
+  {
+    code: text('code').primaryKey(),
+    name: text('name').notNull(),
+    /** Kuruş hanesi. */
+    minorUnit: smallint('minor_unit').notNull(),
+  },
+  (t) => [
+    check('currencies_code', sql`${t.code} ~ '^[A-Z]{3}$'`),
+    check('currencies_minor_unit', sql`${t.minorUnit} BETWEEN 0 AND 4`),
+  ],
+);
+
+const companyScope = {
+  tenantId: uuid('tenant_id').notNull(),
+  companyId: uuid('company_id').notNull(),
+};
+const companyFk = (name: string, t: { tenantId: AnyPgColumn; companyId: AnyPgColumn }) =>
+  foreignKey({
+    name,
+    columns: [t.tenantId, t.companyId],
+    foreignColumns: [companies.tenantId, companies.id],
+  });
+
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: id(),
+    ...companyScope,
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    type: text('type', { enum: ACCOUNT_TYPES }).notNull(),
+    parentId: uuid('parent_id'),
+    /** Varsayılan planla gelen hesap. */
+    isSystem: boolean('is_system').notNull().default(false),
+    isActive: boolean('is_active').notNull().default(true),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('accounts_company_id').on(t.tenantId, t.companyId, t.id),
+    unique('accounts_company_code').on(t.tenantId, t.companyId, t.code),
+    companyFk('accounts_company_fk', t),
+    foreignKey({
+      name: 'accounts_parent_fk',
+      columns: [t.tenantId, t.companyId, t.parentId],
+      foreignColumns: [t.tenantId, t.companyId, t.id],
+    }),
+    check(
+      'accounts_type',
+      sql`${t.type} IN ('ASSET', 'LIABILITY', 'EQUITY', 'REVENUE', 'EXPENSE')`,
+    ),
+    check('accounts_code', sql`${t.code} ~ '^[0-9]+([.][0-9]+)*$'`),
+    check('accounts_parent', sql`${t.parentId} <> ${t.id}`),
+  ],
+);
+
+export const counterparties = pgTable(
+  'counterparties',
+  {
+    id: id(),
+    ...companyScope,
+    type: text('type', { enum: COUNTERPARTY_TYPES }).notNull(),
+    name: text('name').notNull(),
+    taxNumber: text('tax_number'),
+    email: text('email'),
+    phone: text('phone'),
+    iban: text('iban'),
+    paymentTermDays: smallint('payment_term_days').notNull().default(0),
+    /** Şirket ana para biriminde; boşsa limit yoktur. */
+    riskLimit: numeric('risk_limit', { precision: 19, scale: 4 }),
+    tags: text('tags')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    isActive: boolean('is_active').notNull().default(true),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('counterparties_company_id').on(t.tenantId, t.companyId, t.id),
+    unique('counterparties_company_tax_number').on(t.tenantId, t.companyId, t.taxNumber),
+    index('counterparties_company_name').on(t.tenantId, t.companyId, t.name),
+    companyFk('counterparties_company_fk', t),
+    check('counterparties_type', sql`${t.type} IN ('CUSTOMER', 'VENDOR', 'BOTH')`),
+    check('counterparties_term', sql`${t.paymentTermDays} BETWEEN 0 AND 365`),
+    check('counterparties_risk_limit', sql`${t.riskLimit} >= 0`),
+  ],
+);
+
+/**
+ * `tenant_id` ve `company_id` boşsa satır sistem genelidir. Aynı kod ve kapsamda tarih aralıkları
+ * çakışamaz; geçmiş satır değiştirilemez (0004 numaralı migration).
+ */
+export const taxRates = pgTable(
+  'tax_rates',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id'),
+    companyId: uuid('company_id'),
+    countryCode: text('country_code').notNull().default('TR'),
+    code: text('code').notNull(),
+    name: text('name').notNull(),
+    rate: numeric('rate', { precision: 7, scale: 4 }).notNull(),
+    validFrom: date('valid_from').notNull(),
+    validTo: date('valid_to'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('tax_rates_scope').on(t.tenantId, t.companyId, t.validFrom.desc()),
+    companyFk('tax_rates_company_fk', t),
+    check('tax_rates_scope_check', sql`(${t.tenantId} IS NULL) = (${t.companyId} IS NULL)`),
+    check('tax_rates_rate', sql`${t.rate} BETWEEN 0 AND 100`),
+    check('tax_rates_dates', sql`${t.validTo} >= ${t.validFrom}`),
+  ],
+);
+
+/** 1 birim `base_currency` = `rate` birim `quote_currency` (şirketin ana para birimi). */
+export const exchangeRates = pgTable(
+  'exchange_rates',
+  {
+    id: id(),
+    ...companyScope,
+    baseCurrency: text('base_currency')
+      .notNull()
+      .references(() => currencies.code),
+    quoteCurrency: text('quote_currency')
+      .notNull()
+      .references(() => currencies.code),
+    rate: numeric('rate', { precision: 19, scale: 8 }).notNull(),
+    rateDate: date('rate_date').notNull(),
+    source: text('source', { enum: EXCHANGE_RATE_SOURCES }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('exchange_rates_day').on(
+      t.tenantId,
+      t.companyId,
+      t.baseCurrency,
+      t.quoteCurrency,
+      t.rateDate,
+    ),
+    index('exchange_rates_scope').on(t.tenantId, t.companyId, t.rateDate.desc()),
+    companyFk('exchange_rates_company_fk', t),
+    check('exchange_rates_rate', sql`${t.rate} > 0`),
+    check('exchange_rates_pair', sql`${t.baseCurrency} <> ${t.quoteCurrency}`),
+    check('exchange_rates_source', sql`${t.source} IN ('TCMB', 'MANUAL')`),
+  ],
 );
