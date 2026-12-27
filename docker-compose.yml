@@ -102,6 +102,31 @@ services:
       timeout: 4s
       retries: 20
 
+  # Sesli soruyu yazıya çevirir. Model görüntüdedir; ses dışarı gönderilmez ve yazılacak disk yoktur (ADR-011).
+  stt-worker:
+    build:
+      context: ./services/stt-worker
+      target: runtime
+    ports: ['127.0.0.1:8001:8000']
+    # İnternet adresi çözemez: bir kitaplık veri göndermek istese de hedefine ulaşamaz.
+    dns: [127.0.0.1]
+    restart: on-failure
+    # tmpfs bilerek yok: süreç hiçbir yere dosya yazamaz.
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 2g
+    pids_limit: 128
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)
+      interval: 5s
+      timeout: 4s
+      retries: 20
+
   # Sahte posta kutusu: e-postalar dışarı çıkmaz, http://localhost:8025 adresinde görünür.
   mailpit:
     image: axllent/mailpit:v1.35.1

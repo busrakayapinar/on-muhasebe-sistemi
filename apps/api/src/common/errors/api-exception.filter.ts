@@ -12,6 +12,14 @@ const HTTP_ERRORS: Record<number, readonly [code: string, message: string]> = {
   429: ['RATE_LIMITED', 'Çok fazla istek gönderildi. Lütfen biraz bekleyin.'],
 };
 
+/** Gövde ayrıştırıcısının istemci hatası (ör. sınırı aşan boyut) sunucu hatası sayılmaz. */
+function bodyErrorStatus(exception: unknown): number {
+  if (!(exception instanceof Error)) return 500;
+  const { type, status } = exception as { type?: unknown; status?: unknown };
+  const isBody = typeof type === 'string' && /^(entity|encoding|request|charset)\./.test(type);
+  return isBody && typeof status === 'number' && status >= 400 && status < 500 ? status : 500;
+}
+
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
@@ -41,7 +49,8 @@ export class ApiExceptionFilter implements ExceptionFilter {
       return { status: exception.getStatus(), code, message, details };
     }
     // Çerçevenin kendi mesajı iç ayrıntı taşıyabilir; yanıta konmaz.
-    const status = exception instanceof HttpException ? exception.getStatus() : 500;
+    const status =
+      exception instanceof HttpException ? exception.getStatus() : bodyErrorStatus(exception);
     const known = HTTP_ERRORS[status];
     if (known) return { status, code: known[0], message: known[1], details: [] };
     if (status < 500) {

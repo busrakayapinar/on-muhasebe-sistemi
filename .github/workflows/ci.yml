@@ -37,7 +37,7 @@ jobs:
   integration:
     name: Docker servisleri, izolasyon ve sağlık kontrolü
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -73,6 +73,17 @@ jobs:
       # Tesseract ve Türkçe dil verisi görüntüdedir; testler çalışan ortamla aynıdır.
       - run: docker build --target test -t ocr-worker-test services/ocr-worker
       - run: docker run --rm ocr-worker-test
+
+  stt-worker:
+    name: Ses tanıma servisi testleri
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      # Test aşaması modeli indirmez; modelli görüntüyü "integration" işi derler ve başlatır.
+      - run: docker build --target test -t stt-worker-test services/stt-worker
+      - run: docker run --rm stt-worker-test
 
   secrets:
     name: Gizli bilgi taraması

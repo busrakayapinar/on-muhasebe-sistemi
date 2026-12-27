@@ -1,4 +1,7 @@
 import { Module } from '@nestjs/common';
+import { TenantModule } from '../tenant';
+import { AnswerService } from './answers/answer.service';
+import { SourceReader } from './answers/source.reader';
 import { DashboardService } from './dashboard.service';
 import { DueService } from './due.service';
 import { ReportingController } from './reporting.controller';
@@ -11,15 +14,19 @@ import { StatementService } from './statement.service';
 
 /** Finansal kayıtları yalnızca okur; kendi yazdığı tek tablo `report_snapshots`. */
 @Module({
+  imports: [TenantModule],
   controllers: [ReportingController, ReportController],
   providers: [
+    AnswerService,
     DashboardService,
     DueService,
     ReportExportConsumer,
     ReportExportQueue,
     ReportExportService,
     ReportService,
+    SourceReader,
     StatementService,
   ],
+  exports: [AnswerService],
 })
 export class ReportingModule {}

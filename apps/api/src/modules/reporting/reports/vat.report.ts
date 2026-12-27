@@ -1,8 +1,22 @@
 import { money, toMoneyString } from '@on-muhasebe/shared';
-import { sql } from 'drizzle-orm';
+import { type SQL, sql } from 'drizzle-orm';
 import { amountOf } from '../reporting.sql';
-import { inRange, postedLines, type ReportBuilder } from './report.context';
+import { inRange, postedLines, type RangeContext, type ReportBuilder } from './report.context';
 import { column, sumOf, TableBuilder } from './report.table';
+
+const main = sql`split_part(a.code, '.', 1)`;
+
+/** KDV hesaplarını birbirine kapatan fişler. */
+const settlements = (context: RangeContext): SQL => sql`
+  SELECT e.id FROM ${postedLines(context)}
+  GROUP BY e.id
+  HAVING bool_and(${main} IN ('190', '191', '192', '360', '391', '392'))
+    AND bool_or((${main} = '391' AND l.base_debit > 0) OR (${main} = '191' AND l.base_credit > 0))
+    AND NOT bool_or(e.source_type = 'REVERSAL')`;
+
+/** Dönemin KDV hareketi: mahsup fişleri ve onların ters kayıtları dışındaki satırlar. */
+export const vatMovement = (context: RangeContext): SQL =>
+  sql`${inRange(context)} AND coalesce(e.reversal_of_id, e.id) NOT IN (${settlements(context)})`;
 
 /**
  * [UZMAN ONAYI] Dönem hareketi 391 ve 191 hesaplarındandır (TR_ACCOUNTING_RULES Bölüm 8). Ay sonunda
@@ -10,22 +24,14 @@ import { column, sumOf, TableBuilder } from './report.table';
  */
 export const vatPrecheck: ReportBuilder = async (context) => {
   const { tx, scope, query, text } = context;
-  const main = sql`split_part(a.code, '.', 1)`;
   const { rows: totals } = await tx.execute<
     Record<'calculated' | 'deductible' | 'carried', string | null>
   >(sql`
-    WITH settlements AS (
-      SELECT e.id FROM ${postedLines(context)}
-      GROUP BY e.id
-      HAVING bool_and(${main} IN ('190', '191', '192', '360', '391', '392'))
-        AND bool_or((${main} = '391' AND l.base_debit > 0) OR (${main} = '191' AND l.base_credit > 0))
-        AND NOT bool_or(e.source_type = 'REVERSAL')
-    )
     SELECT
-      sum(l.base_credit - l.base_debit) FILTER (WHERE ${main} = '391' AND ${inRange(context)}
-        AND coalesce(e.reversal_of_id, e.id) NOT IN (SELECT id FROM settlements)) AS calculated,
-      sum(l.base_debit - l.base_credit) FILTER (WHERE ${main} = '191' AND ${inRange(context)}
-        AND coalesce(e.reversal_of_id, e.id) NOT IN (SELECT id FROM settlements)) AS deductible,
+      sum(l.base_credit - l.base_debit) FILTER (WHERE ${main} = '391'
+        AND ${vatMovement(context)}) AS calculated,
+      sum(l.base_debit - l.base_credit) FILTER (WHERE ${main} = '191'
+        AND ${vatMovement(context)}) AS deductible,
       sum(l.base_debit - l.base_credit) FILTER (WHERE ${main} = '190'
         AND e.transaction_date < ${query.dateFrom}::date) AS carried
     FROM ${postedLines(context)} AND ${main} IN ('190', '191', '391')`);
