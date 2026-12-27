@@ -178,7 +178,13 @@
     "IMPORT_FILE_INVALID": "Dosya okunamadı.",
     "IMPORT_HAS_ERRORS": "Dosyada hatalı satırlar var; hiçbir kayıt yazılmadı.",
     "IMPORT_ROW_FAILED": "Bir satır kaydedilemedi; hiçbir kayıt yazılmadı.",
-    "FILE_TOO_LARGE": "Dosya 2 MB’tan büyük olamaz."
+    "FILE_TOO_LARGE": "Dosya izin verilen boyuttan büyük.",
+    "FILE_INVALID": "Dosya kabul edilmedi. İçeriği PDF, JPG, PNG veya WEBP olmalı.",
+    "UPLOAD_FAILED": "Dosya yüklenemedi. Tekrar deneyin.",
+    "OCR_STATE_INVALID": "Bu belge şu anda bu işleme uygun değil. Sayfayı yenileyin.",
+    "DUPLICATE_SUSPECTED": "Bu belge daha önce yüklenmiş veya kaydedilmiş görünüyor. Yine de kaydetmek için onay kutusunu işaretleyin.",
+    "OCR_TOTAL_MISMATCH": "Hesaplanan toplam, belgede yazan toplamdan farklı. Kalemleri düzeltin veya farkı onaylayın.",
+    "WITHHOLDING_NOT_SUPPORTED": "Tevkifatlı belge henüz kaydedilemiyor."
   },
   "Login": {
     "title": "Giriş yap",
@@ -334,7 +340,8 @@
     "settings": "Şirket ayarları",
     "daily": "Günlük işlemler",
     "cards": "Hesaplar",
-    "accounting": "Muhasebe"
+    "accounting": "Muhasebe",
+    "documentFiles": "Belge okuma"
   },
   "Accounts": {
     "title": "Hesap planı",
@@ -935,5 +942,85 @@
       "CURRENCY_MISMATCH": "hesabın para birimi farklı",
       "BEFORE_DOCUMENT": "belge tarihinden önce olamaz"
     }
+  },
+  "DocumentFiles": {
+    "title": "Belge okuma",
+    "intro": "Gider fişi ve faturalarını yükleyin. Okunan bilgiler, siz onaylayana kadar deftere yazılmaz.",
+    "state": "Durum",
+    "states": {
+      "PENDING": "Onay bekleyenler",
+      "APPROVED": "Kaydedilenler",
+      "DISCARDED": "Ayrılanlar"
+    },
+    "statuses": {
+      "QUEUED": "Okunuyor",
+      "READY": "Onaya hazır",
+      "NEEDS_REVIEW": "Kontrol gerekli",
+      "MANUAL": "Elle girilecek",
+      "APPROVED": "Kaydedildi",
+      "DISCARDED": "Ayrıldı"
+    },
+    "empty": "Bekleyen belge yok. Bir fiş veya fatura yükleyin.",
+    "noResults": "Bu durumda belge yok.",
+    "more": "Daha fazla göster",
+    "file": "Belge",
+    "supplier": "Satıcı",
+    "documentDate": "Belge tarihi",
+    "total": "Toplam",
+    "uploadHint": "PDF, JPG, PNG veya WEBP. Dosya başına en fazla 15 MB ve 10 sayfa; tek seferde en fazla {count} dosya. Dosyaları buraya sürükleyebilirsiniz.",
+    "chooseFiles": "Dosya seç",
+    "uploading": "Yükleniyor ({current}/{total})…",
+    "uploaded": "{count, plural, other {# belge yüklendi}}. Okunması genellikle bir dakikadan kısa sürer.",
+    "tooManyFiles": "Tek seferde en fazla {count} dosya seçin.",
+    "problems": {
+      "type": "Yalnızca PDF, JPG, PNG ve WEBP yüklenebilir.",
+      "size": "Dosya 15 MB’tan büyük olamaz.",
+      "empty": "Dosya boş."
+    },
+    "back": "Belgelere dön",
+    "preview": "Özgün belge",
+    "previewError": "Önizleme açılamadı. “Özgün belgeyi aç” bağlantısını deneyin.",
+    "page": "Sayfa {number}",
+    "zoom": "%{percent}",
+    "zoomIn": "Yakınlaştır",
+    "zoomOut": "Uzaklaştır",
+    "rotate": "Döndür",
+    "openOriginal": "Özgün belgeyi aç",
+    "reading": "Belge okunuyor. Bu sayfa kendiliğinden yenilenir.",
+    "manual": "Belge okunamadı. Alanları belgeye bakarak doldurun veya yeniden okutun.",
+    "approved": "Gider kaydı oluşturuldu.",
+    "discarded": "Bu belge ayrıldı. Dosya saklanıyor, deftere kayıt yazılmadı.",
+    "openDocument": "Gider kaydını aç",
+    "retry": "Yeniden oku",
+    "discard": "Belgeyi ayır",
+    "discardConfirm": "Belge bekleyenlerden çıkar ve bir daha kaydedilemez. Dosya silinmez.",
+    "fields": "Belgedeki bilgiler",
+    "supplierName": "Satıcı unvanı",
+    "supplierTaxId": "Satıcı VKN veya TCKN",
+    "card": "Tedarikçi cari kartı",
+    "otherSupplier": "Seçilen cari kartın vergi numarası belgedekinden farklı.",
+    "payableTotal": "Belgede yazan toplam",
+    "payableTotalHint": "Kalemlerden hesaplanan toplamla karşılaştırılır.",
+    "payableTotalError": "Belgede yazan toplamı girin.",
+    "withholding": "Belgede tevkifat var",
+    "lowConfidence": "Okuma güveni düşük. Belgeyle karşılaştırın.",
+    "warnings": {
+      "LOW_CONFIDENCE": "Bazı alanlar net okunamadı. Turuncu alanları belgeyle karşılaştırın.",
+      "TOTAL_MISMATCH": "Belgeden okunan ara toplam ve KDV, genel toplamı tutmuyor.",
+      "WITHHOLDING": "Belgede tevkifat görünüyor. Tevkifatlı belge henüz kaydedilemiyor. Tevkifat yoksa kutunun işaretini kaldırın.",
+      "OWN_DOCUMENT": "Satıcı vergi numarası kendi şirketinize ait. Satış faturasını “Gelir ve gider” bölümünden girin."
+    },
+    "duplicateTitle": "Bu belge daha önce yüklenmiş veya kaydedilmiş görünüyor.",
+    "duplicateFile": "Yüklenen dosya: {name} ({date})",
+    "duplicateDocument": "Kayıtlı belge: {name} ({date})",
+    "acceptDuplicate": "Mükerrer olmadığını kontrol ettim, yine de kaydet",
+    "difference": "Belgede yazan toplam {printed}, kalemlerden hesaplanan {calculated}.",
+    "acceptDifference": "Farkı gördüm, hesaplanan tutarla kaydet",
+    "approve": "Onayla ve kaydet",
+    "approving": "Kaydediliyor…",
+    "save": "Düzeltmeleri kaydet",
+    "saved": "Düzeltmeler kaydedildi. Deftere henüz kayıt yazılmadı.",
+    "approveNote": "Onayladığınızda gider kaydı ve yevmiye fişi oluşur.",
+    "reviewNote": "Rolünüz kesin kayda izin vermiyor. Düzeltmeleriniz saklanır; muhasebeci veya yönetici onaylar."
   }
 }

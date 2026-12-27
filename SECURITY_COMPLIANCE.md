@@ -7,7 +7,7 @@
 - [x] PostgreSQL tablolarında `ENABLE ROW LEVEL SECURITY` ve `FORCE ROW LEVEL SECURITY` aktif.
 - [x] Drizzle ORM sorguları `withTenantContext(tenantId, async (tx) => ...)` sarmalayıcısı dışında çalıştırılamıyor.
 - [ ] Redis anahtarları `t:{tenantId}:c:{companyId}:...` formatında izole ediliyor.
-- [ ] S3 nesne yolları `tenants/{tenantId}/companies/{companyId}/...` yapısında ve public erişime tamamen kapalı.
+- [x] S3 nesne yolları `tenants/{tenantId}/companies/{companyId}/...` yapısında ve public erişime tamamen kapalı.
 - [x] Otomatik negatif test: Tenant A token'ı ile Tenant B'nin UUID'si gönderildiğinde `403 Forbidden` veya `404 Not Found` dönüyor.
 
 ## 2. Kimlik, Erişim ve Platform Admin Güvenliği
@@ -24,7 +24,7 @@
 - [ ] Kapalı mali dönemlere (`LOCKED`) kayıt atılması DB ve servis katmanında engellendi.
 
 ## 4. Dosya, OCR ve AI Asistan Güvenliği
-- [ ] Yüklenen dosyalar magic-bytes (dosya başlığı) kontrolünden geçiyor; maksimum 15 MB sınırı var.
+- [x] Yüklenen dosyalar magic-bytes (dosya başlığı) kontrolünden geçiyor; maksimum 15 MB sınırı var.
 - [ ] Fatura metinleri LLM'e giderken sistem talimatlarından kesin sınırlarla (`<untrusted_document_data>`) ayrılıyor.
 - [ ] AI Finans Asistanı yalnızca tip güvenli `ReportIntent` enum değerlerini çağırabiliyor; dinamik SQL üretimi mimari olarak imkânsız.
 - [ ] Sesli sorgularda ses verisi bellekte işlenip STT sonrası anında siliniyor.

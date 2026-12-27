@@ -24,6 +24,10 @@ const MATRIX: Record<Permission, boolean[]> = {
   'report.read': [true, true, true, true, true],
   'report.performance': [true, true, true, false, true],
   'report.export': [true, true, true, false, true],
+  'document.upload': [true, true, true, true, false],
+  'document.read': [true, true, true, true, true],
+  'ocr.review': [true, true, true, true, false],
+  'ocr.approve': [true, true, true, false, false],
   'import.run': [true, true, true, true, false],
 };
 

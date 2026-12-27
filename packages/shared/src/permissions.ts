@@ -38,6 +38,11 @@ const PERMISSION_ROLES = {
   /** RBAC_MATRIX Not 2: gelir-gider toplamlarını finans personeli göremez. */
   'report.performance': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'READ_ONLY_AUDITOR'],
   'report.export': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'READ_ONLY_AUDITOR'],
+  'document.upload': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
+  'document.read': TENANT_ROLES,
+  /** Okunan alanları düzeltir; kesin kayda çevirmek `ocr.approve` ister. */
+  'ocr.review': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
+  'ocr.approve': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
   'import.run': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
 } as const satisfies Record<string, readonly TenantRole[]>;
 

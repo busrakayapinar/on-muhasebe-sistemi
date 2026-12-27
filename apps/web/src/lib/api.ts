@@ -99,6 +99,23 @@ export async function upload<T>(
   return schema.parse(await request(path, { method: 'POST', body }));
 }
 
+/** İmzalı adrese doğrudan yükler; API'ye uğramaz ve oturum çerezi taşımaz. */
+export async function putFile(url: string, file: File): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': file.type },
+      body: file,
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    });
+  } catch {
+    throw new ApiRequestError('NETWORK');
+  }
+  if (!response.ok) throw new ApiRequestError('UPLOAD_FAILED');
+}
+
 export async function download(path: string, fileName: string): Promise<void> {
   let response: Response;
   let content: Blob;

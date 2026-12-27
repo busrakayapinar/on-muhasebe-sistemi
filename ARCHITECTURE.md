@@ -83,12 +83,12 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 - `cheque_movements`: Çek/senedin her işlemini sırası, önceki ve yeni durumu ve yevmiye fişiyle tutar (bkz. ADR-007)
 
 ### Belge, OCR ve Raporlama
-- `document_files`: `id, tenant_id, company_id, s3_key, original_name, mime_type, size_bytes, sha256_hash, scan_status, uploaded_by`
-- `ocr_extractions`: `id, tenant_id, company_id, document_file_id, status, raw_json, normalized_fields_json, overall_confidence, duplicate_of_document_id, reviewed_by, reviewed_at`
+- `document_files`: `id, tenant_id, company_id, s3_key, original_name, mime_type, size_bytes, sha256_hash, scan_status, uploaded_by, created_at` (Denetlenen dosya değiştirilemez; bkz. ADR-009)
+- `ocr_extractions`: `id, tenant_id, company_id, document_file_id, status, attempt, queued_at, failure_code, raw_json, suggested_json, normalized_fields_json, corrections_json, overall_confidence, duplicate_of_document_id, financial_document_id, reviewed_by, reviewed_at, version`
 - `report_snapshots`: `id, tenant_id, company_id, report_type, filters_json, data_cutoff_at, file_s3_key, generated_by`
 - `subscriptions` & `usage_counters`: `tenant_id, plan_code, period_start, period_end, ocr_count, user_count, company_count, storage_bytes`
 
 ## 4. Performans ve Ölçekleme Stratejisi
 - **Kompozit İndeksler:** `transaction_date` taşıyan tablolarda `(tenant_id, company_id, transaction_date DESC)`, diğer şirket tablolarında kendi tarih kolonuyla aynı düzen; `status` taşıyan tablolarda `(tenant_id, status)` indeksi zorunludur.
 - **Dashboard Özet Cache:** Redis anahtarı şirketin onaylı fiş sayısını taşır; her onay ve ters kayıttan sonra yeni anahtar okunur, eskisi 5 dakikada silinir (ADR-008).
-- **Doğrudan S3 Yükleme:** Dosyalar API sunucusunu meşgul etmeden istemciden doğrudan pre-signed URL ile private bucket'a yüklenir; ardından NestJS webhook/callback ile BullMQ OCR işini tetikler.
+- **Doğrudan S3 Yükleme:** Dosyalar API sunucusunu meşgul etmeden istemciden doğrudan pre-signed URL ile private bucket'a yüklenir; istemci tamamlandığını bildirince API içeriği denetler ve BullMQ OCR işini başlatır. Python worker veritabanına yazmaz; sonucu ikinci bir kuyrukla API'ye döner (ADR-009).

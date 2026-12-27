@@ -16,6 +16,15 @@ const envSchema = z.object({
     .string()
     .url()
     .refine((value) => new URL(value).origin === value),
+  // Tarayıcının da ulaştığı adres: imzalı yükleme ve görüntüleme bağlantıları bununla kurulur.
+  S3_ENDPOINT: z
+    .string()
+    .url()
+    .regex(/^https?:\/\//),
+  S3_REGION: z.string().min(1).default('us-east-1'),
+  S3_BUCKET: z.string().min(3),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
   APP_SECRET_KEY: z.string().min(32),
   SMTP_URL: z
     .string()
@@ -40,9 +49,9 @@ export function parseEnv(source: Record<string, unknown>): Env {
   }
   const env = result.data;
   if (env.NODE_ENV === 'production') {
-    const unsafe = (['DATABASE_URL', 'REDIS_URL', 'APP_SECRET_KEY'] as const).filter((name) =>
-      env[name].includes(LOCAL_SECRET_MARKER),
-    );
+    const unsafe = (
+      ['DATABASE_URL', 'REDIS_URL', 'APP_SECRET_KEY', 'S3_SECRET_ACCESS_KEY'] as const
+    ).filter((name) => env[name].includes(LOCAL_SECRET_MARKER));
     if (unsafe.length > 0) {
       throw new Error(`Yerel örnek parolalar production'da kullanılamaz: ${unsafe.join(', ')}`);
     }

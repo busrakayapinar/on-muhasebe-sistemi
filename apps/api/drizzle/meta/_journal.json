@@ -64,6 +64,20 @@
       "when": 1798379732435,
       "tag": "0008_gelir_gider_kurallari_ve_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798381946431,
+      "tag": "0009_belge_ve_ocr",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798381947782,
+      "tag": "0010_belge_ve_ocr_kurallari_ve_rls",
+      "breakpoints": true
     }
   ]
 }

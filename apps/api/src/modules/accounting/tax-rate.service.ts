@@ -29,6 +29,8 @@ const overlap = () =>
     [{ field: 'validFrom', issue: 'OVERLAP' }],
   );
 
+type Company = Pick<CompanyScope, 'tenantId' | 'companyId'>;
+
 @Injectable()
 export class TaxRateService {
   constructor(
@@ -44,7 +46,7 @@ export class TaxRateService {
     return this.database.withTenantContext(scope, (tx) => this.find(tx, scope, date));
   }
 
-  async find(tx: Transaction, scope: CompanyScope, date?: string): Promise<TaxRate[]> {
+  async find(tx: Transaction, scope: Company, date?: string): Promise<TaxRate[]> {
     const rows = await tx
       .select()
       .from(taxRates)
@@ -111,7 +113,7 @@ export class TaxRateService {
     return toTaxRate(row);
   }
 
-  private own(scope: CompanyScope) {
+  private own(scope: Company) {
     return and(eq(taxRates.tenantId, scope.tenantId), eq(taxRates.companyId, scope.companyId));
   }
 }

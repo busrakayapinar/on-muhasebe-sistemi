@@ -78,3 +78,25 @@ export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
 
 export const IMPORT_KINDS = ['COUNTERPARTIES', 'DOCUMENTS'] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
+
+export const DOCUMENT_FILE_TYPES = [
+  'application/pdf',
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+] as const;
+export type DocumentFileType = (typeof DOCUMENT_FILE_TYPES)[number];
+
+/** PENDING: henüz yüklenmedi, VERIFIED: içerik denetimi geçti. */
+export const FILE_SCAN_STATUSES = ['PENDING', 'VERIFIED', 'REJECTED'] as const;
+export type FileScanStatus = (typeof FILE_SCAN_STATUSES)[number];
+
+export const OCR_STATUSES = [
+  'QUEUED',
+  'READY',
+  'NEEDS_REVIEW',
+  'MANUAL',
+  'APPROVED',
+  'DISCARDED',
+] as const;
+export type OcrStatus = (typeof OCR_STATUSES)[number];

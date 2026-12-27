@@ -37,6 +37,7 @@ import {
   useTaxRatesOn,
   useTreasuryAccounts,
 } from '@/lib/ledger';
+import { cn } from '@/lib/utils';
 import { CounterpartyDialog } from '../counterparties/counterparty-dialog';
 
 interface Props {
@@ -65,7 +66,7 @@ export function DocumentForm(props: Props) {
   );
 }
 
-interface Row {
+export interface Row {
   key: number;
   description: string;
   accountId: string;
@@ -75,7 +76,7 @@ interface Row {
   vatExemptionReason: string;
 }
 /** KDV seçim kutusunda "KDV yok"; vergi kodları yalnızca büyük harfle başlar. */
-const NO_VAT = '-';
+export const NO_VAT = '-';
 
 function Form(
   props: Props & { accounts: Account[]; cards: Counterparty[]; treasury: TreasuryAccount[] },
@@ -374,12 +375,16 @@ function Form(
   );
 }
 
-function LineFields(props: {
+export function LineFields(props: {
   row: Row;
   number: number;
   accounts: Account[];
   rates: TaxRate[];
   taxCode: string;
+  /** Dolu ise satır turuncu işaretlenir ve bu uyarı gösterilir. */
+  note?: string | undefined;
+  /** Yan yana ekranda alanlar iki sütunda kalır. */
+  narrow?: boolean;
   invalid: (name: string) => boolean;
   onChange: (change: Partial<Row>) => void;
   onRemove: (() => void) | undefined;
@@ -397,13 +402,22 @@ function LineFields(props: {
   });
   const error = (name: string) => (props.invalid(name) ? t('lineError') : undefined);
   const number = 'text-right tabular-nums';
+  const wide = cn('col-span-2', !props.narrow && 'lg:col-span-1');
   return (
-    <fieldset className="panel grid grid-cols-2 items-start gap-3 p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_5.5rem_8.5rem_minmax(0,1.2fr)_auto]">
+    <fieldset
+      className={cn(
+        'panel grid grid-cols-2 items-start gap-3 p-4',
+        !props.narrow &&
+          'lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_5.5rem_8.5rem_minmax(0,1.2fr)_auto]',
+        props.note && 'border-warning bg-warning-soft',
+      )}
+    >
       <legend className="sr-only">{t('line', { number: props.number })}</legend>
+      {props.note && <p className="col-span-full text-sm text-warning">{props.note}</p>}
       <Field
         id={`${id}-description`}
         label={t('description')}
-        className="col-span-2 lg:col-span-1"
+        className={wide}
         error={error('description')}
       >
         <Input {...bind('description')} maxLength={300} autoComplete="off" />
@@ -411,7 +425,7 @@ function LineFields(props: {
       <Field
         id={`${id}-accountId`}
         label={t('category')}
-        className="col-span-2 lg:col-span-1"
+        className={wide}
         error={error('accountId')}
       >
         <Select {...bind('accountId')}>
@@ -444,14 +458,14 @@ function LineFields(props: {
           type="button"
           size="icon"
           variant="ghost"
-          className="self-end lg:mt-6.5 lg:self-start"
+          className={cn('self-end', !props.narrow && 'lg:mt-6.5 lg:self-start')}
           aria-label={t('removeLine', { number: props.number })}
           onClick={props.onRemove}
         >
           <Trash2 aria-hidden />
         </Button>
       ) : (
-        <span aria-hidden className="hidden w-11 lg:block" />
+        <span aria-hidden className={cn('hidden w-11', !props.narrow && 'lg:block')} />
       )}
       {props.taxCode === NO_VAT && (
         <Field
@@ -468,19 +482,29 @@ function LineFields(props: {
   );
 }
 
-/** Yazarken gösterilen hesap; sunucu aynı işlevle yeniden hesaplar ve kendi sonucunu yazar. */
-function Totals(props: {
-  currency: string;
-  pricesIncludeVat: boolean;
-  lines: { quantity: string; unitPrice: string; rate: string | null }[];
-}) {
-  const t = useTranslations('Documents');
-  const locale = useLocale();
-  const ready = props.lines.filter(
+interface PricedLine {
+  quantity: string;
+  unitPrice: string;
+  rate: string | null;
+}
+/** Henüz tamamlanmamış satır toplama girmez. */
+export function documentTotals(lines: PricedLine[], pricesIncludeVat: boolean) {
+  const ready = lines.filter(
     ({ quantity, unitPrice }) =>
       factorSchema.safeParse(quantity).success && factorSchema.safeParse(unitPrice).success,
   );
-  const totals = calculateDocument(ready, props.pricesIncludeVat);
+  return calculateDocument(ready, pricesIncludeVat);
+}
+
+/** Yazarken gösterilen hesap; sunucu aynı işlevle yeniden hesaplar ve kendi sonucunu yazar. */
+export function Totals(props: {
+  currency: string;
+  pricesIncludeVat: boolean;
+  lines: PricedLine[];
+}) {
+  const t = useTranslations('Documents');
+  const locale = useLocale();
+  const totals = documentTotals(props.lines, props.pricesIncludeVat);
   return (
     <dl
       aria-live="polite"

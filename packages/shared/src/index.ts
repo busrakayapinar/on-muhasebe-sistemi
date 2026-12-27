@@ -1,5 +1,6 @@
 export * from './auth';
 export * from './document';
+export * from './document-file';
 export * from './enums';
 export * from './identifiers';
 export * from './import';
