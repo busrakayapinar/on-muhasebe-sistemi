@@ -8,6 +8,7 @@ import { DatabaseService } from '../../infrastructure/database/database.service'
 import { accounts } from '../../infrastructure/database/schema';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import { DEFAULT_ACCOUNTS } from './default-accounts';
+import { accountMissing } from './journal.errors';
 
 @Injectable()
 export class AccountService {
@@ -54,9 +55,7 @@ export class AccountService {
   /** Hesap planı özelliğinden önce açılmış şirketler için. */
   async loadDefaults(tx: Transaction, scope: CompanyScope): Promise<{ data: Account[] }> {
     // Aynı anda iki istek gelirse ikincisi bekler ve eksik hesap bulmaz.
-    await tx.execute(
-      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`accounts:${scope.companyId}`}, 0))`,
-    );
+    await this.lock(tx, scope);
     const inserted = await this.insertDefaults(tx, scope);
     await this.audit.record(tx, {
       action: 'account.defaults_loaded',
@@ -67,6 +66,66 @@ export class AccountService {
       after: { inserted },
     });
     return { data: await this.find(tx, scope) };
+  }
+
+  /** Üst hesabın altına sıradaki alt hesabı açar: 102 → 102.01, 102.02 … */
+  async createSubAccount(
+    tx: Transaction,
+    scope: CompanyScope,
+    parentCode: string,
+    name: string,
+  ): Promise<{ id: string; code: string }> {
+    await this.lock(tx, scope);
+    const own = and(eq(accounts.tenantId, scope.tenantId), eq(accounts.companyId, scope.companyId));
+    const [parent] = await tx
+      .select()
+      .from(accounts)
+      .where(and(own, eq(accounts.code, parentCode)));
+    if (!parent) throw accountMissing(parentCode);
+    const children = await tx
+      .select({ code: accounts.code })
+      .from(accounts)
+      .where(and(own, eq(accounts.parentId, parent.id)));
+    const last = Math.max(0, ...children.map(({ code }) => Number(code.split('.').at(-1))));
+    const code = `${parentCode}.${String(last + 1).padStart(2, '0')}`;
+    const [row] = await tx
+      .insert(accounts)
+      .values({
+        tenantId: scope.tenantId,
+        companyId: scope.companyId,
+        code,
+        name,
+        type: parent.type,
+        parentId: parent.id,
+      })
+      .returning({ id: accounts.id, code: accounts.code });
+    if (!row) throw new Error('Alt hesap açılamadı');
+    return row;
+  }
+
+  /** Bağlı olduğu kasa/banka kaydıyla aynı adı ve durumu taşır. */
+  async updateSubAccount(
+    tx: Transaction,
+    scope: CompanyScope,
+    id: string,
+    values: { name: string; isActive: boolean },
+  ): Promise<void> {
+    await tx
+      .update(accounts)
+      .set({ ...values, version: sql`${accounts.version} + 1` })
+      .where(
+        and(
+          eq(accounts.tenantId, scope.tenantId),
+          eq(accounts.companyId, scope.companyId),
+          eq(accounts.id, id),
+        ),
+      );
+  }
+
+  private async lock(tx: Transaction, scope: CompanyScope): Promise<void> {
+    await tx.execute(
+      sql`SELECT pg_advisory_xact_lock(hashtextextended(${`accounts:${scope.companyId}`}, 0))`,
+    );
   }
 
   private find(tx: Transaction, scope: CompanyScope): Promise<Account[]> {

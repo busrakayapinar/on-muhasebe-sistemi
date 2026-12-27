@@ -20,6 +20,17 @@ const PERMISSION_ROLES = {
   'member.manage': ['TENANT_OWNER', 'COMPANY_ADMIN'],
   'account.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
   'tax.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  /** Taslak fiş. Finans personeli yalnızca taslak yazar; onay `journal.post` ister. */
+  'journal.draft': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
+  'journal.post': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  'journal.reverse': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  'period.override': ['TENANT_OWNER', 'ACCOUNTANT'],
+  'period.soft_close': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  'period.lock': ['TENANT_OWNER', 'ACCOUNTANT'],
+  'treasury.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  /** Virman ve çek/senet: `journal.post` izni olmayan kullanıcının işlemi taslak kalır. */
+  'treasury.transact': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
+  'cheque.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
   'counterparty.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
   'counterparty.risk_limit': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
 } as const satisfies Record<string, readonly TenantRole[]>;

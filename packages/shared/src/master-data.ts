@@ -3,7 +3,7 @@ import { ACCOUNT_TYPES, COUNTERPARTY_TYPES, CURRENCIES, EXCHANGE_RATE_SOURCES } 
 import { ibanSchema, taxNumberSchema } from './identifiers';
 import { exchangeRateStringSchema, isoDateSchema, moneyStringSchema, uuidSchema } from './schemas';
 
-const versionSchema = z.number().int().positive();
+export const versionSchema = z.number().int().positive();
 
 export const offsetPageSchema = z
   .object({

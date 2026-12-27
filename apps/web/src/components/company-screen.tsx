@@ -44,9 +44,13 @@ function CompanyFrame(props: { companyId: string; children: (company: Company) =
   const base = `/companies/${companyId}`;
   const links = [
     { href: base, label: t('overview') },
+    { href: `${base}/journal`, label: t('journal') },
+    { href: `${base}/treasury`, label: t('treasury') },
+    { href: `${base}/cheques`, label: t('cheques') },
     { href: `${base}/counterparties`, label: t('counterparties') },
     { href: `${base}/accounts`, label: t('accounts') },
     { href: `${base}/rates`, label: t('rates') },
+    { href: `${base}/periods`, label: t('periods') },
   ];
   return (
     <div className="space-y-8">

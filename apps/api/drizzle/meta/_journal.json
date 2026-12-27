@@ -36,6 +36,20 @@
       "when": 1798033450831,
       "tag": "0004_ana_veri_rls_ve_sistem_verisi",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798376089267,
+      "tag": "0005_yevmiye_ve_kasa",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798376091883,
+      "tag": "0006_yevmiye_kurallari_ve_rls",
+      "breakpoints": true
     }
   ]
 }

@@ -18,6 +18,7 @@ import { pageInfo, pageOffset } from '../../common/pagination';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { counterparties } from '../../infrastructure/database/schema';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
+import { JournalReader } from '../accounting';
 
 type Row = typeof counterparties.$inferSelect;
 
@@ -34,17 +35,11 @@ const editable = (row: Row) => ({
   isActive: row.isActive,
 });
 
-/**
- * Yevmiye defteri Faz 5'te eklenecek. O zamana kadar cari hareketi oluşamaz, dolayısıyla
- * bakiye gerçekten sıfırdır; Faz 5 bunu `journal_lines` toplamıyla değiştirmelidir.
- */
-const NO_LEDGER_BALANCE = toMoneyString('0');
-
-const toCounterparty = (row: Row): Counterparty => ({
+const toCounterparty = (row: Row, balance: string): Counterparty => ({
   id: row.id,
   ...editable(row),
   version: row.version,
-  balance: NO_LEDGER_BALANCE,
+  balance,
 });
 
 const rejectDuplicateTaxNumber = <T>(run: PromiseLike<T>): Promise<T> =>
@@ -68,6 +63,7 @@ export class CounterpartyService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly journal: JournalReader,
   ) {}
 
   async search(scope: CompanyScope, input: SearchCounterpartiesInput): Promise<CounterpartyList> {
@@ -86,13 +82,14 @@ export class CounterpartyService {
         .orderBy(sql`search_fold(${counterparties.name})`, asc(counterparties.id))
         .limit(input.pageSize)
         .offset(pageOffset(input));
-      return { data: rows.map(toCounterparty), page: pageInfo(input, total?.value ?? 0) };
+      const data = await this.withBalances(tx, scope, rows);
+      return { data, page: pageInfo(input, total?.value ?? 0) };
     });
   }
 
   async get(scope: CompanyScope, id: string): Promise<Counterparty> {
-    return toCounterparty(
-      await this.database.withTenantContext(scope, (tx) => this.find(tx, scope, id)),
+    return this.database.withTenantContext(scope, async (tx) =>
+      this.withBalance(tx, scope, await this.find(tx, scope, id)),
     );
   }
 
@@ -110,7 +107,7 @@ export class CounterpartyService {
     );
     if (!row) throw new Error('Cari kart oluşturulamadı');
     await this.record(tx, scope, 'counterparty.created', row.id, { after: editable(row) });
-    return toCounterparty(row);
+    return this.withBalance(tx, scope, row);
   }
 
   async update(
@@ -140,7 +137,7 @@ export class CounterpartyService {
       before: editable(before),
       after: editable(row),
     });
-    return toCounterparty(row);
+    return this.withBalance(tx, scope, row);
   }
 
   /** Yalnızca hiç kullanılmamış kart silinir; kullanılmış kart pasifleştirilir. */
@@ -158,6 +155,25 @@ export class CounterpartyService {
         ),
     );
     await this.record(tx, scope, 'counterparty.deleted', id, { before: editable(before) });
+  }
+
+  /** Bakiye saklanmaz; onaylı fiş satırlarından her okumada hesaplanır. */
+  private async withBalances(
+    tx: Transaction,
+    scope: CompanyScope,
+    rows: Row[],
+  ): Promise<Counterparty[]> {
+    const balances = await this.journal.counterpartyBalances(
+      tx,
+      scope,
+      rows.map(({ id }) => id),
+    );
+    return rows.map((row) => toCounterparty(row, balances.get(row.id) ?? toMoneyString('0')));
+  }
+
+  private async withBalance(tx: Transaction, scope: CompanyScope, row: Row): Promise<Counterparty> {
+    const [card] = await this.withBalances(tx, scope, [row]);
+    return card as Counterparty;
   }
 
   /** RBAC_MATRIX: finans personeli kartı düzenler ama risk limitini değiştiremez. */

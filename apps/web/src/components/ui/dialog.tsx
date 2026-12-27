@@ -4,10 +4,17 @@ import { X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Dialog as Primitive } from 'radix-ui';
 import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { Button } from './button';
 
 /** Odak tuzağı, Esc ile kapanma ve ekran okuyucu adı Radix'ten gelir. */
-export function Dialog(props: { title: string; onClose: () => void; children: ReactNode }) {
+export function Dialog(props: {
+  title: string;
+  /** Tablo taşıyan içerik için. */
+  wide?: boolean;
+  onClose: () => void;
+  children: ReactNode;
+}) {
   const t = useTranslations('Common');
   return (
     <Primitive.Root open onOpenChange={(open) => !open && props.onClose()}>
@@ -17,7 +24,10 @@ export function Dialog(props: { title: string; onClose: () => void; children: Re
           aria-describedby={undefined}
           // Dışarı tıklamak yazılanları silmesin; Esc ve düğme kapatır.
           onInteractOutside={(event) => event.preventDefault()}
-          className="fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border bg-card text-card-foreground shadow-lg outline-none"
+          className={cn(
+            'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border bg-card text-card-foreground shadow-lg outline-none',
+            props.wide ? 'max-w-4xl' : 'max-w-xl',
+          )}
         >
           <div className="flex items-start gap-4 border-b px-6 py-4">
             <Primitive.Title className="min-w-0 flex-1 text-lg font-semibold break-words">

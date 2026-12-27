@@ -13,6 +13,7 @@ import { AuthGuard, AuthModule } from './modules/auth';
 import { CounterpartyModule } from './modules/counterparty';
 import { HealthModule } from './modules/health';
 import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/tenant';
+import { TreasuryModule } from './modules/treasury';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/
     TenantModule,
     AccountingModule,
     CounterpartyModule,
+    TreasuryModule,
     HealthModule,
   ],
   providers: [

@@ -1,4 +1,16 @@
-import { ACCOUNT_TYPES, COUNTERPARTY_TYPES, EXCHANGE_RATE_SOURCES } from '@on-muhasebe/shared';
+import {
+  ACCOUNT_TYPES,
+  CHEQUE_DIRECTIONS,
+  CHEQUE_STATUSES,
+  CHEQUE_TYPES,
+  COUNTERPARTY_TYPES,
+  ENTRY_SOURCE_TYPES,
+  ENTRY_STATUSES,
+  EXCHANGE_RATE_SOURCES,
+  FISCAL_PERIOD_STATUSES,
+  LINE_RATE_SOURCES,
+  TREASURY_ACCOUNT_TYPES,
+} from '@on-muhasebe/shared';
 import { sql } from 'drizzle-orm';
 import {
   type AnyPgColumn,
@@ -12,6 +24,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -438,5 +451,283 @@ export const exchangeRates = pgTable(
     check('exchange_rates_rate', sql`${t.rate} > 0`),
     check('exchange_rates_pair', sql`${t.baseCurrency} <> ${t.quoteCurrency}`),
     check('exchange_rates_source', sql`${t.source} IN ('TCMB', 'MANUAL')`),
+  ],
+);
+
+const amount = (name: string) => numeric(name, { precision: 19, scale: 4 });
+/** Sabit değer kümesi için CHECK; değerler koddan gelir, dış girdi değildir. */
+const oneOf = (column: AnyPgColumn, values: readonly string[]) =>
+  sql`${column} IN (${sql.raw(values.map((value) => `'${value}'`).join(', '))})`;
+
+/** Satırı olmayan ay `OPEN` sayılır. `LOCKED` geri açılamaz (0006 numaralı migration). */
+export const fiscalPeriods = pgTable(
+  'fiscal_periods',
+  {
+    id: id(),
+    ...companyScope,
+    year: smallint('year').notNull(),
+    month: smallint('month').notNull(),
+    status: text('status', { enum: FISCAL_PERIOD_STATUSES }).notNull().default('OPEN'),
+    closedBy: uuid('closed_by').references(() => users.id),
+    closedAt: time('closed_at'),
+  },
+  (t) => [
+    unique('fiscal_periods_month').on(t.tenantId, t.companyId, t.year, t.month),
+    index('fiscal_periods_status').on(t.tenantId, t.status),
+    companyFk('fiscal_periods_company_fk', t),
+    check('fiscal_periods_month_range', sql`${t.month} BETWEEN 1 AND 12`),
+    check('fiscal_periods_status', oneOf(t.status, FISCAL_PERIOD_STATUSES)),
+    check(
+      'fiscal_periods_closed',
+      sql`(${t.status} = 'OPEN') = (${t.closedAt} IS NULL) AND (${t.closedAt} IS NULL) = (${t.closedBy} IS NULL)`,
+    ),
+  ],
+);
+
+/** Boşluksuz fiş numarası; numarayı onay tetikleyicisi verir. */
+export const entryCounters = pgTable(
+  'entry_counters',
+  {
+    ...companyScope,
+    fiscalYear: smallint('fiscal_year').notNull(),
+    lastNo: integer('last_no').notNull(),
+  },
+  (t) => [
+    primaryKey({ name: 'entry_counters_pk', columns: [t.tenantId, t.companyId, t.fiscalYear] }),
+    companyFk('entry_counters_company_fk', t),
+  ],
+);
+
+/**
+ * Fiş her zaman `DRAFT` olarak eklenir; onay ayrı bir güncellemedir. Denge, dönem, numara ve
+ * değişmezlik kuralları 0006 numaralı migration'daki tetikleyicilerdedir (ADR-003, ADR-007).
+ */
+export const journalEntries = pgTable(
+  'journal_entries',
+  {
+    id: id(),
+    ...companyScope,
+    fiscalYear: smallint('fiscal_year'),
+    entryNo: integer('entry_no'),
+    documentDate: date('document_date'),
+    transactionDate: date('transaction_date').notNull(),
+    dueDate: date('due_date'),
+    postedAt: time('posted_at'),
+    description: text('description').notNull(),
+    status: text('status', { enum: ENTRY_STATUSES }).notNull().default('DRAFT'),
+    reversalOfId: uuid('reversal_of_id'),
+    sourceType: text('source_type', { enum: ENTRY_SOURCE_TYPES }).notNull(),
+    sourceId: uuid('source_id'),
+    /** `SOFT_CLOSED` döneme kaydın gerekçesi. */
+    overrideReason: text('override_reason'),
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('journal_entries_company_id').on(t.tenantId, t.companyId, t.id),
+    unique('journal_entries_no').on(t.tenantId, t.companyId, t.fiscalYear, t.entryNo),
+    unique('journal_entries_idempotency').on(t.tenantId, t.companyId, t.idempotencyKey),
+    // Bir fiş yalnızca bir kez ters çevrilir.
+    uniqueIndex('journal_entries_reversal')
+      .on(t.tenantId, t.companyId, t.reversalOfId)
+      .where(sql`${t.reversalOfId} IS NOT NULL`),
+    index('journal_entries_date').on(
+      t.tenantId,
+      t.companyId,
+      t.transactionDate.desc(),
+      t.id.desc(),
+    ),
+    index('journal_entries_status').on(t.tenantId, t.status),
+    companyFk('journal_entries_company_fk', t),
+    foreignKey({
+      name: 'journal_entries_reversal_fk',
+      columns: [t.tenantId, t.companyId, t.reversalOfId],
+      foreignColumns: [t.tenantId, t.companyId, t.id],
+    }),
+    check('journal_entries_status', oneOf(t.status, ENTRY_STATUSES)),
+    check('journal_entries_source', oneOf(t.sourceType, ENTRY_SOURCE_TYPES)),
+    check(
+      'journal_entries_reversal_source',
+      sql`(${t.sourceType} = 'REVERSAL') = (${t.reversalOfId} IS NOT NULL)`,
+    ),
+    check(
+      'journal_entries_posted',
+      sql`num_nonnulls(${t.postedAt}, ${t.fiscalYear}, ${t.entryNo}) = CASE ${t.status} WHEN 'POSTED' THEN 3 ELSE 0 END`,
+    ),
+  ],
+);
+
+export const journalLines = pgTable(
+  'journal_lines',
+  {
+    id: id(),
+    ...companyScope,
+    journalEntryId: uuid('journal_entry_id').notNull(),
+    lineNo: smallint('line_no').notNull(),
+    description: text('description'),
+    accountId: uuid('account_id').notNull(),
+    counterpartyId: uuid('counterparty_id'),
+    debit: amount('debit').notNull(),
+    credit: amount('credit').notNull(),
+    currency: text('currency')
+      .notNull()
+      .references(() => currencies.code),
+    exchangeRate: numeric('exchange_rate', { precision: 19, scale: 8 }).notNull(),
+    rateDate: date('rate_date').notNull(),
+    rateSource: text('rate_source', { enum: LINE_RATE_SOURCES }).notNull(),
+    baseDebit: amount('base_debit').notNull(),
+    baseCredit: amount('base_credit').notNull(),
+  },
+  (t) => [
+    unique('journal_lines_no').on(t.tenantId, t.companyId, t.journalEntryId, t.lineNo),
+    index('journal_lines_account').on(t.tenantId, t.companyId, t.accountId),
+    index('journal_lines_counterparty').on(t.tenantId, t.companyId, t.counterpartyId),
+    companyFk('journal_lines_company_fk', t),
+    foreignKey({
+      name: 'journal_lines_entry_fk',
+      columns: [t.tenantId, t.companyId, t.journalEntryId],
+      foreignColumns: [journalEntries.tenantId, journalEntries.companyId, journalEntries.id],
+    }),
+    foreignKey({
+      name: 'journal_lines_account_fk',
+      columns: [t.tenantId, t.companyId, t.accountId],
+      foreignColumns: [accounts.tenantId, accounts.companyId, accounts.id],
+    }),
+    foreignKey({
+      name: 'journal_lines_counterparty_fk',
+      columns: [t.tenantId, t.companyId, t.counterpartyId],
+      foreignColumns: [counterparties.tenantId, counterparties.companyId, counterparties.id],
+    }),
+    // Yalnızca bir taraf dolu ve artı; ana para birimi tutarı da aynı taraftadır.
+    check(
+      'journal_lines_side',
+      sql`(${t.debit} > 0 AND ${t.baseDebit} > 0 AND ${t.credit} = 0 AND ${t.baseCredit} = 0)
+        OR (${t.credit} > 0 AND ${t.baseCredit} > 0 AND ${t.debit} = 0 AND ${t.baseDebit} = 0)`,
+    ),
+    check('journal_lines_rate', sql`${t.exchangeRate} > 0`),
+    check('journal_lines_rate_source', oneOf(t.rateSource, LINE_RATE_SOURCES)),
+    check(
+      'journal_lines_base',
+      sql`${t.rateSource} <> 'BASE' OR (${t.exchangeRate} = 1 AND ${t.debit} = ${t.baseDebit} AND ${t.credit} = ${t.baseCredit})`,
+    ),
+  ],
+);
+
+/** Her kayıt kendi alt hesabına bağlıdır; bakiyeyi yalnızca fiş onayı değiştirir. */
+export const treasuryAccounts = pgTable(
+  'treasury_accounts',
+  {
+    id: id(),
+    ...companyScope,
+    type: text('type', { enum: TREASURY_ACCOUNT_TYPES }).notNull(),
+    accountId: uuid('account_id').notNull(),
+    name: text('name').notNull(),
+    bankName: text('bank_name'),
+    iban: text('iban'),
+    currency: text('currency')
+      .notNull()
+      .references(() => currencies.code),
+    currentBalance: amount('current_balance').notNull().default('0'),
+    isActive: boolean('is_active').notNull().default(true),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('treasury_accounts_company_id').on(t.tenantId, t.companyId, t.id),
+    unique('treasury_accounts_account').on(t.tenantId, t.companyId, t.accountId),
+    companyFk('treasury_accounts_company_fk', t),
+    foreignKey({
+      name: 'treasury_accounts_account_fk',
+      columns: [t.tenantId, t.companyId, t.accountId],
+      foreignColumns: [accounts.tenantId, accounts.companyId, accounts.id],
+    }),
+    check('treasury_accounts_type', oneOf(t.type, TREASURY_ACCOUNT_TYPES)),
+  ],
+);
+
+export const chequesNotes = pgTable(
+  'cheques_notes',
+  {
+    id: id(),
+    ...companyScope,
+    type: text('type', { enum: CHEQUE_TYPES }).notNull(),
+    direction: text('direction', { enum: CHEQUE_DIRECTIONS }).notNull(),
+    serialNo: text('serial_no').notNull(),
+    bankName: text('bank_name'),
+    counterpartyId: uuid('counterparty_id').notNull(),
+    endorsedToCounterpartyId: uuid('endorsed_to_counterparty_id'),
+    issueDate: date('issue_date').notNull(),
+    dueDate: date('due_date').notNull(),
+    amount: amount('amount').notNull(),
+    currency: text('currency')
+      .notNull()
+      .references(() => currencies.code),
+    status: text('status', { enum: CHEQUE_STATUSES }).notNull().default('PORTFOLIO'),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('cheques_notes_company_id').on(t.tenantId, t.companyId, t.id),
+    index('cheques_notes_due').on(t.tenantId, t.companyId, t.dueDate.desc()),
+    index('cheques_notes_status').on(t.tenantId, t.status),
+    companyFk('cheques_notes_company_fk', t),
+    foreignKey({
+      name: 'cheques_notes_counterparty_fk',
+      columns: [t.tenantId, t.companyId, t.counterpartyId],
+      foreignColumns: [counterparties.tenantId, counterparties.companyId, counterparties.id],
+    }),
+    foreignKey({
+      name: 'cheques_notes_endorsed_fk',
+      columns: [t.tenantId, t.companyId, t.endorsedToCounterpartyId],
+      foreignColumns: [counterparties.tenantId, counterparties.companyId, counterparties.id],
+    }),
+    check('cheques_notes_type', oneOf(t.type, CHEQUE_TYPES)),
+    check('cheques_notes_direction', oneOf(t.direction, CHEQUE_DIRECTIONS)),
+    check('cheques_notes_status', oneOf(t.status, CHEQUE_STATUSES)),
+    check('cheques_notes_amount', sql`${t.amount} > 0`),
+    check('cheques_notes_dates', sql`${t.dueDate} >= ${t.issueDate}`),
+  ],
+);
+
+/**
+ * Çekin her durum değişikliği ve fişi. Durum, fiş onaylanınca uygulanır; fiş ters çevrilince
+ * `from_status` geri gelir. İlk kayıtta `from_status` boştur.
+ */
+export const chequeMovements = pgTable(
+  'cheque_movements',
+  {
+    id: id(),
+    ...companyScope,
+    chequeId: uuid('cheque_id').notNull(),
+    seq: smallint('seq').notNull(),
+    fromStatus: text('from_status', { enum: CHEQUE_STATUSES }),
+    toStatus: text('to_status', { enum: CHEQUE_STATUSES }).notNull(),
+    endorsedToCounterpartyId: uuid('endorsed_to_counterparty_id'),
+    journalEntryId: uuid('journal_entry_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('cheque_movements_seq').on(t.tenantId, t.companyId, t.chequeId, t.seq),
+    unique('cheque_movements_entry').on(t.tenantId, t.companyId, t.journalEntryId),
+    companyFk('cheque_movements_company_fk', t),
+    foreignKey({
+      name: 'cheque_movements_cheque_fk',
+      columns: [t.tenantId, t.companyId, t.chequeId],
+      foreignColumns: [chequesNotes.tenantId, chequesNotes.companyId, chequesNotes.id],
+    }),
+    foreignKey({
+      name: 'cheque_movements_entry_fk',
+      columns: [t.tenantId, t.companyId, t.journalEntryId],
+      foreignColumns: [journalEntries.tenantId, journalEntries.companyId, journalEntries.id],
+    }),
+    foreignKey({
+      name: 'cheque_movements_endorsed_fk',
+      columns: [t.tenantId, t.companyId, t.endorsedToCounterpartyId],
+      foreignColumns: [counterparties.tenantId, counterparties.companyId, counterparties.id],
+    }),
   ],
 );

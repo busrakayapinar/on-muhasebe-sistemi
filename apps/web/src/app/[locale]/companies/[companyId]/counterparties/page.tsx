@@ -120,7 +120,7 @@ function Counterparties({ company }: { company: Company }) {
           <CardTable rows={list.data.data} currency={company.baseCurrency} onOpen={setDialog} />
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p role="status" className="text-sm text-muted-foreground">
-              {t('count', { count: list.data.page.totalItems })}. {t('balanceNote')}
+              {t('count', { count: list.data.page.totalItems })}
             </p>
             <Pagination page={page} totalPages={list.data.page.totalPages} onChange={setPage} />
           </div>

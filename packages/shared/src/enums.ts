@@ -35,3 +35,27 @@ export type Currency = (typeof CURRENCIES)[number];
 
 export const EXCHANGE_RATE_SOURCES = ['TCMB', 'MANUAL'] as const;
 export type ExchangeRateSource = (typeof EXCHANGE_RATE_SOURCES)[number];
+
+/** Fişte saklanan kur kaynağı. `BASE`: satır zaten şirketin ana para birimindedir, kur 1'dir. */
+export const LINE_RATE_SOURCES = [...EXCHANGE_RATE_SOURCES, 'BASE'] as const;
+export type LineRateSource = (typeof LINE_RATE_SOURCES)[number];
+
+export const ENTRY_SOURCE_TYPES = ['MANUAL', 'REVERSAL', 'TRANSFER', 'CHEQUE'] as const;
+export type EntrySourceType = (typeof ENTRY_SOURCE_TYPES)[number];
+
+export const CHEQUE_TYPES = ['CHEQUE', 'PROMISSORY_NOTE'] as const;
+export type ChequeType = (typeof CHEQUE_TYPES)[number];
+
+/** INCOMING: müşteriden alınan, OUTGOING: tedarikçiye verilen. */
+export const CHEQUE_DIRECTIONS = ['INCOMING', 'OUTGOING'] as const;
+export type ChequeDirection = (typeof CHEQUE_DIRECTIONS)[number];
+
+export const CHEQUE_STATUSES = [
+  'PORTFOLIO',
+  'ENDORSED',
+  'COLLECTED',
+  'PAID',
+  'RETURNED',
+  'BOUNCED',
+] as const;
+export type ChequeStatus = (typeof CHEQUE_STATUSES)[number];

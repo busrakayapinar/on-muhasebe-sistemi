@@ -23,11 +23,14 @@ export class IdempotencyService {
     private readonly audit: AuditService,
   ) {}
 
-  /** `run` yalnızca ilk istekte çalışır. Dönen değer yoksa yanıt 204'tür. */
+  /**
+   * `run` yalnızca ilk istekte çalışır. Dönen değer yoksa yanıt 204'tür. `key`, süresiz koruma
+   * isteyen kayıtlar (yevmiye fişi) içindir.
+   */
   async execute<T extends object | void>(
     request: AppRequest,
     scope: TenantContext,
-    run: (tx: Transaction) => Promise<T>,
+    run: (tx: Transaction, key: string) => Promise<T>,
   ): Promise<T> {
     const response = request.res as Response;
     const key = request.header('idempotency-key')?.toLowerCase();
@@ -70,7 +73,7 @@ export class IdempotencyService {
       }
       if (existing) await tx.delete(idempotencyRecords).where(own);
 
-      const result = await run(tx);
+      const result = await run(tx, key);
       await tx.insert(idempotencyRecords).values({
         tenantId,
         userId,

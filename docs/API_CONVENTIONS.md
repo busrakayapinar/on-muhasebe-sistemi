@@ -84,6 +84,11 @@ Tüm hatalar aynı dört alanı taşır:
 | 404 | `NOT_FOUND` | Kaynak yok **veya başka tenant/şirkete ait** |
 | 409 | `JOURNAL_ENTRY_IMMUTABLE` | Onaylı fişi değiştirme denemesi |
 | 409 | `ALREADY_REVERSED` | Fişin ters kaydı zaten var |
+| 409 | `ENTRY_NOT_POSTED`, `REVERSAL_NOT_REVERSIBLE` | Taslağın veya ters kaydın ters kaydı istenmiş |
+| 409 | `ENTRY_SOURCE_MANAGED` | Virman veya çekin oluşturduğu taslak elle düzenlenemez |
+| 409 | `PERIOD_LOCKED` | Kilitli dönem geri açılamaz |
+| 409 | `TREASURY_HAS_BALANCE` | Bakiyesi olan kasa/banka kapatılamaz |
+| 409 | `CHEQUE_PENDING_APPROVAL`, `CHEQUE_TRANSITION_INVALID`, `CHEQUE_HAS_LATER_MOVEMENT` | Onay bekleyen fiş, geçersiz durum geçişi veya sonraki işlem var |
 | 409 | `VERSION_CONFLICT` | Taslak başkası tarafından değiştirilmiş |
 | 409 | `COMPANY_ALREADY_EXISTS` | Vergi numarası tenant içinde kayıtlı |
 | 409 | `ALREADY_MEMBER`, `MEMBER_DISABLED` | Davet edilen kişi zaten üye veya üyeliği kapalı |
@@ -96,6 +101,11 @@ Tüm hatalar aynı dört alanı taşır:
 | 413 | `FILE_TOO_LARGE` | 15 MB sınırı aşıldı |
 | 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |
 | 422 | `PERIOD_CLOSED` | Dönem kayda kapalı |
+| 422 | `PERIOD_OVERRIDE_REQUIRED` | Dönem `SOFT_CLOSED`; yetkili kullanıcı gerekçe yazmalı |
+| 422 | `PERIOD_NOT_ENDED` | Bitmemiş dönem kilitlenemez |
+| 422 | `ACCOUNT_MISSING`, `ACCOUNT_NOT_POSTABLE` | Hesap planda yok veya doğrudan kayda kapalı |
+| 422 | `TREASURY_CURRENCY_MISMATCH` | Tutar kasa/banka hesabının para biriminde değil |
+| 422 | `EXCHANGE_RATE_MISSING` | Tarih için en fazla 10 günlük kur kaydı yok |
 | 422 | `TCMB_RATE_NOT_FOUND`, `TCMB_REQUIRES_TRY` | Bülten yok veya şirketin ana para birimi TRY değil |
 | 422 | `IDEMPOTENCY_KEY_REUSED` | Aynı anahtar, farklı istek |
 | 429 | `RATE_LIMITED` | `Retry-After` başlığıyla |
@@ -110,8 +120,8 @@ Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdı
 | Yöntem | Nerede |
 |---|---|
 | **Cursor** (varsayılan) | Yevmiye, cari ekstre, kasa/banka hareketi, belge, denetim izi |
-| **Offset** | Küçük ve yavaş değişen listeler: cari kart, kur, kullanıcı |
-| **Yok** | Tamamı birlikte gereken listeler: hesap planı ağacı, vergi oranları |
+| **Offset** | Küçük ve yavaş değişen listeler: cari kart, kur, kullanıcı, çek/senet |
+| **Yok** | Tamamı birlikte gereken listeler: hesap planı ağacı, vergi oranları, kasa/banka hesapları, mali dönemler |
 
 Bir uç yalnızca bir yöntemi destekler.
 
