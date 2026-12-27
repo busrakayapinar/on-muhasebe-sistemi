@@ -85,7 +85,9 @@ Tüm hatalar aynı dört alanı taşır:
 | 409 | `JOURNAL_ENTRY_IMMUTABLE` | Onaylı fişi değiştirme denemesi |
 | 409 | `ALREADY_REVERSED` | Fişin ters kaydı zaten var |
 | 409 | `ENTRY_NOT_POSTED`, `REVERSAL_NOT_REVERSIBLE` | Taslağın veya ters kaydın ters kaydı istenmiş |
-| 409 | `ENTRY_SOURCE_MANAGED` | Virman veya çekin oluşturduğu taslak elle düzenlenemez |
+| 409 | `ENTRY_SOURCE_MANAGED` | Başka işlemin (belge, tahsilat, virman, çek) oluşturduğu taslak elle düzenlenemez |
+| 409 | `DOCUMENT_ALREADY_EXISTS` | Aynı numaralı belge kayıtlı |
+| 409 | `DOCUMENT_HAS_PAYMENTS` | Eşleştirmesi olan belgenin ters kaydı alınamaz |
 | 409 | `PERIOD_LOCKED` | Kilitli dönem geri açılamaz |
 | 409 | `TREASURY_HAS_BALANCE` | Bakiyesi olan kasa/banka kapatılamaz |
 | 409 | `CHEQUE_PENDING_APPROVAL`, `CHEQUE_TRANSITION_INVALID`, `CHEQUE_HAS_LATER_MOVEMENT` | Onay bekleyen fiş, geçersiz durum geçişi veya sonraki işlem var |
@@ -98,8 +100,11 @@ Tüm hatalar aynı dört alanı taşır:
 | 409 | `LAST_OWNER` | Son `TenantOwner` kaldırılamaz |
 | 409 | `MFA_ALREADY_ENABLED` | MFA zaten açık |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Aynı anahtarlı istek sürüyor |
-| 413 | `FILE_TOO_LARGE` | 15 MB sınırı aşıldı |
+| 413 | `FILE_TOO_LARGE` | Belgede 15 MB, toplu aktarmada 2 MB sınırı aşıldı |
 | 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |
+| 422 | `ALLOCATION_EXCEEDS_DOCUMENT`, `ALLOCATION_EXCEEDS_ENTRY` | Eşleştirme, belgenin veya tahsilatın kalanını aşıyor |
+| 422 | `EXPORT_TOO_LARGE` | Ekstre aralığı tek dosya için fazla büyük |
+| 422 | `IMPORT_FILE_INVALID`, `IMPORT_HAS_ERRORS`, `IMPORT_ROW_FAILED` | Dosya veya satır hatalı; hiçbir kayıt yazılmaz. `details[].field` satırı `rows.N` olarak verir |
 | 422 | `PERIOD_CLOSED` | Dönem kayda kapalı |
 | 422 | `PERIOD_OVERRIDE_REQUIRED` | Dönem `SOFT_CLOSED`; yetkili kullanıcı gerekçe yazmalı |
 | 422 | `PERIOD_NOT_ENDED` | Bitmemiş dönem kilitlenemez |

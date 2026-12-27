@@ -7,5 +7,6 @@ import { CounterpartyService } from './counterparty.service';
   imports: [AccountingModule],
   controllers: [CounterpartyController],
   providers: [CounterpartyService],
+  exports: [CounterpartyService],
 })
 export class CounterpartyModule {}

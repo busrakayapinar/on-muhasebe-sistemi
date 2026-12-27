@@ -32,6 +32,7 @@ import {
   LedgerService,
   type LineDraft,
   type LineRate,
+  withJournalRules,
 } from '../accounting';
 import { TreasuryService } from './treasury.service';
 
@@ -397,14 +398,17 @@ export class ChequeService implements OnModuleInit, EntrySourceHandler {
     status: ChequeStatus,
     { endorsedTo }: { endorsedTo: string | null | undefined },
   ): Promise<void> {
-    await tx
-      .update(chequesNotes)
-      .set({
-        status,
-        version: sql`${chequesNotes.version} + 1`,
-        ...(endorsedTo === undefined ? {} : { endorsedToCounterpartyId: endorsedTo }),
-      })
-      .where(and(this.own(scope), eq(chequesNotes.id, id)));
+    // Çek yeniden geçerli olurken eski fatura eşleştirmesi fazla kalıyorsa veritabanı reddeder.
+    await withJournalRules(
+      tx
+        .update(chequesNotes)
+        .set({
+          status,
+          version: sql`${chequesNotes.version} + 1`,
+          ...(endorsedTo === undefined ? {} : { endorsedToCounterpartyId: endorsedTo }),
+        })
+        .where(and(this.own(scope), eq(chequesNotes.id, id))),
+    );
   }
 
   private async lock(tx: Transaction, scope: CompanyScope, id: string): Promise<Row> {

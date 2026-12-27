@@ -13,9 +13,10 @@ import { Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { CompanyScreen } from '@/components/company-screen';
-import { LoadError, Loading } from '@/components/states';
+import { EmptyState, LoadError, Loading } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/form-controls';
+import { Table } from '@/components/ui/table';
 import { read } from '@/lib/api';
 import { formatDay, formatMoney } from '@/lib/format';
 import { EntryDialog } from './entry-dialog';
@@ -64,7 +65,7 @@ function Journal({ company }: { company: Company }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         {hasPermission(company.role, 'journal.draft') && (
           <Button onClick={() => setForm('new')}>
             <Plus aria-hidden />
@@ -98,7 +99,7 @@ function Journal({ company }: { company: Company }) {
       ) : !list.data ? (
         <Loading />
       ) : rows.length === 0 ? (
-        <p role="status">{Object.keys(active).length > 0 ? t('noResults') : t('empty')}</p>
+        <EmptyState text={Object.keys(active).length > 0 ? t('noResults') : t('empty')} />
       ) : (
         <>
           <EntryTable rows={rows} currency={company.baseCurrency} onOpen={setOpenId} />
@@ -139,45 +140,39 @@ function EntryTable(props: {
   const locale = useLocale();
   const cell = 'px-4 py-3 align-top';
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-left text-muted-foreground">
-            <th className={`${cell} font-medium`}>{t('date')}</th>
-            <th className={`${cell} font-medium`}>{t('no')}</th>
-            <th className={`${cell} font-medium`}>{t('description')}</th>
-            <th className={`${cell} font-medium`}>{t('source')}</th>
-            <th className={`${cell} font-medium`}>{t('status')}</th>
-            <th className={`${cell} text-right font-medium`}>{t('total')}</th>
+    <Table label={t('title')}>
+      <thead>
+        <tr className="border-b text-left text-muted-foreground">
+          <th className={`${cell} font-medium`}>{t('date')}</th>
+          <th className={`${cell} font-medium`}>{t('no')}</th>
+          <th className={`${cell} font-medium`}>{t('description')}</th>
+          <th className={`${cell} font-medium`}>{t('source')}</th>
+          <th className={`${cell} font-medium`}>{t('status')}</th>
+          <th className={`${cell} text-right font-medium`}>{t('total')}</th>
+        </tr>
+      </thead>
+      <tbody className="divide-y">
+        {props.rows.map((row) => (
+          <tr key={row.id}>
+            <td className={`${cell} whitespace-nowrap`}>
+              {formatDay(row.transactionDate, locale)}
+            </td>
+            <td className={`${cell} whitespace-nowrap tabular-nums`}>
+              {row.entryNo === null ? '–' : `${row.fiscalYear}/${row.entryNo}`}
+            </td>
+            <td className={`${cell} min-w-48`}>
+              <button type="button" className="row-link" onClick={() => props.onOpen(row.id)}>
+                {row.description}
+              </button>
+            </td>
+            <td className={`${cell} whitespace-nowrap`}>{t(row.sourceType)}</td>
+            <td className={cell}>{t(row.status)}</td>
+            <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
+              {formatMoney(row.total, props.currency, locale)}
+            </td>
           </tr>
-        </thead>
-        <tbody className="divide-y">
-          {props.rows.map((row) => (
-            <tr key={row.id}>
-              <td className={`${cell} whitespace-nowrap`}>
-                {formatDay(row.transactionDate, locale)}
-              </td>
-              <td className={`${cell} whitespace-nowrap tabular-nums`}>
-                {row.entryNo === null ? '–' : `${row.fiscalYear}/${row.entryNo}`}
-              </td>
-              <td className={`${cell} min-w-48`}>
-                <button
-                  type="button"
-                  className="rounded-sm text-left font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                  onClick={() => props.onOpen(row.id)}
-                >
-                  {row.description}
-                </button>
-              </td>
-              <td className={`${cell} whitespace-nowrap`}>{t(row.sourceType)}</td>
-              <td className={cell}>{t(row.status)}</td>
-              <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
-                {formatMoney(row.total, props.currency, locale)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }

@@ -22,10 +22,11 @@ import { useState } from 'react';
 import { CompanyScreen } from '@/components/company-screen';
 import { Pagination } from '@/components/pagination';
 import { type FormField, SchemaForm } from '@/components/schema-form';
-import { LoadError, Loading } from '@/components/states';
+import { EmptyState, LoadError, Loading } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Select } from '@/components/ui/form-controls';
+import { Table } from '@/components/ui/table';
 import { read, write } from '@/lib/api';
 import { formatDay, formatMoney, today } from '@/lib/format';
 import {
@@ -60,7 +61,7 @@ function Cheques({ company }: { company: Company }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         {canManage && (
           <Button onClick={() => setDialog('new')}>
             <Plus aria-hidden />
@@ -107,7 +108,7 @@ function Cheques({ company }: { company: Company }) {
       ) : !list.data ? (
         <Loading />
       ) : list.data.data.length === 0 ? (
-        <p role="status">{direction || status ? t('noResults') : t('empty')}</p>
+        <EmptyState text={direction || status ? t('noResults') : t('empty')} />
       ) : (
         <>
           <ChequeTable rows={list.data.data} onChange={canManage ? setDialog : undefined} />
@@ -132,69 +133,66 @@ function ChequeTable(props: { rows: Cheque[]; onChange: ((cheque: Cheque) => voi
   const { onChange } = props;
   const cell = 'px-4 py-3 align-top';
   return (
-    <div className="overflow-x-auto rounded-lg border bg-card">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b text-left text-muted-foreground">
-            <th className={`${cell} font-medium`}>{t('serialNo')}</th>
-            <th className={`${cell} font-medium`}>{t('card')}</th>
-            <th className={`${cell} font-medium`}>{t('dueDate')}</th>
-            <th className={`${cell} text-right font-medium`}>{t('amount')}</th>
-            <th className={`${cell} font-medium`}>{t('status')}</th>
+    <Table label={t('title')}>
+      <thead>
+        <tr className="border-b text-left text-muted-foreground">
+          <th className={`${cell} font-medium`}>{t('serialNo')}</th>
+          <th className={`${cell} font-medium`}>{t('card')}</th>
+          <th className={`${cell} font-medium`}>{t('dueDate')}</th>
+          <th className={`${cell} text-right font-medium`}>{t('amount')}</th>
+          <th className={`${cell} font-medium`}>{t('status')}</th>
+          {onChange && (
+            <th className={cell}>
+              <span className="sr-only">{t('change')}</span>
+            </th>
+          )}
+        </tr>
+      </thead>
+      <tbody className="divide-y">
+        {props.rows.map((row) => (
+          <tr key={row.id}>
+            <td className={cell}>
+              <span className="font-medium">{row.serialNo}</span>
+              <p className="whitespace-nowrap text-muted-foreground">
+                {t(row.direction)} · {t(row.type)}
+              </p>
+            </td>
+            <td className={`${cell} min-w-36 break-words`}>{row.counterpartyName}</td>
+            <td className={`${cell} whitespace-nowrap`}>
+              {formatDay(row.dueDate, locale)}
+              {row.status === 'PORTFOLIO' && row.dueDate < today() && (
+                <p className="text-destructive">{t('overdue')}</p>
+              )}
+            </td>
+            <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
+              {formatMoney(row.amount, row.currency, locale)}
+            </td>
+            <td className={cell}>
+              {t(row.status)}
+              {row.endorsedToCounterpartyName && (
+                <p className="text-muted-foreground">
+                  {t('endorsedTo', { name: row.endorsedToCounterpartyName })}
+                </p>
+              )}
+              {row.pendingStatus && (
+                <p className="text-muted-foreground">
+                  {t('pending', { status: t(row.pendingStatus) })}
+                </p>
+              )}
+            </td>
             {onChange && (
-              <th className={cell}>
-                <span className="sr-only">{t('change')}</span>
-              </th>
+              <td className={`${cell} text-right`}>
+                {!row.pendingStatus && nextChequeStatuses(row.direction, row.status).length > 0 && (
+                  <Button size="sm" variant="outline" onClick={() => onChange(row)}>
+                    {t('change')}
+                  </Button>
+                )}
+              </td>
             )}
           </tr>
-        </thead>
-        <tbody className="divide-y">
-          {props.rows.map((row) => (
-            <tr key={row.id}>
-              <td className={cell}>
-                <span className="font-medium">{row.serialNo}</span>
-                <p className="whitespace-nowrap text-muted-foreground">
-                  {t(row.direction)} · {t(row.type)}
-                </p>
-              </td>
-              <td className={`${cell} min-w-36 break-words`}>{row.counterpartyName}</td>
-              <td className={`${cell} whitespace-nowrap`}>
-                {formatDay(row.dueDate, locale)}
-                {row.status === 'PORTFOLIO' && row.dueDate < today() && (
-                  <p className="text-destructive">{t('overdue')}</p>
-                )}
-              </td>
-              <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
-                {formatMoney(row.amount, row.currency, locale)}
-              </td>
-              <td className={cell}>
-                {t(row.status)}
-                {row.endorsedToCounterpartyName && (
-                  <p className="text-muted-foreground">
-                    {t('endorsedTo', { name: row.endorsedToCounterpartyName })}
-                  </p>
-                )}
-                {row.pendingStatus && (
-                  <p className="text-muted-foreground">
-                    {t('pending', { status: t(row.pendingStatus) })}
-                  </p>
-                )}
-              </td>
-              {onChange && (
-                <td className={`${cell} text-right`}>
-                  {!row.pendingStatus &&
-                    nextChequeStatuses(row.direction, row.status).length > 0 && (
-                      <Button size="sm" variant="outline" onClick={() => onChange(row)}>
-                        {t('change')}
-                      </Button>
-                    )}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+        ))}
+      </tbody>
+    </Table>
   );
 }
 

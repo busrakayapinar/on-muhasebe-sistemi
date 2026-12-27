@@ -69,6 +69,7 @@
 | OCR alanlarını düzeltme (`ocr.review`) | ❌ | ✅ | ✅ | ✅ | 📝 | ❌ |
 | OCR taslağını kesin kayda çevirme (`ocr.approve`) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |
 | Raporları görüntüleme (`report.read`) | 🔓 | ✅ | ✅ | ✅ | ✅ (Not 2) | 👁 |
+| Gelir-gider toplamları (`report.performance`) | 🔓 | ✅ | ✅ | ✅ | ❌ (Not 2) | 👁 |
 | Excel/PDF export (`report.export`) | ❌ | ✅ | ✅ | ✅ | ❌ | ✅ |
 | Toplu import (`import.run`) | ❌ | ✅ | ✅ | ✅ | 📝 | ❌ |
 | AI asistan sorgusu (`assistant.query`) | ❌ | ✅ | ✅ | ✅ | ✅ (Not 3) | ✅ (Not 3) |
@@ -85,7 +86,7 @@
 
 **Notlar**
 1. `CompanyAdmin` yalnızca kendi şirketinde `Accountant`, `FinanceStaff` ve `ReadOnlyAuditor` atayabilir. `CompanyAdmin` atamak `TenantOwner` yetkisidir.
-2. `FinanceStaff` kasa/banka, cari ekstre ve yaşlandırma raporlarını görür; gelir-gider ve KDV ön kontrol raporlarını göremez.
+2. `FinanceStaff` kasa/banka, cari ekstre ve yaşlandırma raporlarını görür; gelir-gider ve KDV ön kontrol raporlarını göremez. Özet ekranında grafik ve harcama dağılımı bu role dönülmez.
 3. Asistan, kullanıcının `report.read` kapsamından fazlasını döndüremez.
 
 ## 3. Ek Kurallar

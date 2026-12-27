@@ -21,6 +21,10 @@ const MATRIX: Record<Permission, boolean[]> = {
   'cheque.manage': [true, true, true, true, false],
   'counterparty.manage': [true, true, true, true, false],
   'counterparty.risk_limit': [true, true, true, false, false],
+  'report.read': [true, true, true, true, true],
+  'report.performance': [true, true, true, false, true],
+  'report.export': [true, true, true, false, true],
+  'import.run': [true, true, true, true, false],
 };
 
 describe('izin matrisi', () => {

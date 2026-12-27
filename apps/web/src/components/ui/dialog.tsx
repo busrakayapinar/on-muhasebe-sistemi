@@ -25,11 +25,11 @@ export function Dialog(props: {
           // Dışarı tıklamak yazılanları silmesin; Esc ve düğme kapatır.
           onInteractOutside={(event) => event.preventDefault()}
           className={cn(
-            'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-lg border bg-card text-card-foreground shadow-lg outline-none',
+            'fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col rounded-xl border bg-card text-card-foreground shadow-lg outline-none',
             props.wide ? 'max-w-4xl' : 'max-w-xl',
           )}
         >
-          <div className="flex items-start gap-4 border-b px-6 py-4">
+          <div className="flex items-start gap-4 border-b px-5 py-4 sm:px-6">
             <Primitive.Title className="min-w-0 flex-1 text-lg font-semibold break-words">
               {props.title}
             </Primitive.Title>
@@ -39,7 +39,7 @@ export function Dialog(props: {
               </Button>
             </Primitive.Close>
           </div>
-          <div className="space-y-6 overflow-y-auto px-6 py-5">{props.children}</div>
+          <div className="space-y-6 overflow-y-auto px-5 py-5 sm:px-6">{props.children}</div>
         </Primitive.Content>
       </Primitive.Portal>
     </Primitive.Root>

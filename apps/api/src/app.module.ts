@@ -11,7 +11,9 @@ import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { AccountingModule } from './modules/accounting';
 import { AuthGuard, AuthModule } from './modules/auth';
 import { CounterpartyModule } from './modules/counterparty';
+import { DocumentModule } from './modules/document';
 import { HealthModule } from './modules/health';
+import { ReportingModule } from './modules/reporting';
 import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/tenant';
 import { TreasuryModule } from './modules/treasury';
 
@@ -34,6 +36,8 @@ import { TreasuryModule } from './modules/treasury';
     AccountingModule,
     CounterpartyModule,
     TreasuryModule,
+    DocumentModule,
+    ReportingModule,
     HealthModule,
   ],
   providers: [

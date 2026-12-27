@@ -50,6 +50,20 @@
       "when": 1798376091883,
       "tag": "0006_yevmiye_kurallari_ve_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798379729526,
+      "tag": "0007_gelir_gider_ve_eslestirme",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798379732435,
+      "tag": "0008_gelir_gider_kurallari_ve_rls",
+      "breakpoints": true
     }
   ]
 }

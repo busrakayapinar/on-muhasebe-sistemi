@@ -138,6 +138,7 @@ export type JournalEntry = z.infer<typeof journalEntrySchema>;
 export const cursorPageSchema = z
   .object({ limit: z.number().int(), nextCursor: z.string().nullable(), hasMore: z.boolean() })
   .strict();
+export type CursorPage = z.infer<typeof cursorPageSchema>;
 export const journalEntryListSchema = z.object({
   data: z.array(journalEntrySummarySchema),
   page: cursorPageSchema,
@@ -146,6 +147,7 @@ export type JournalEntryList = z.infer<typeof journalEntryListSchema>;
 export const journalEntryQuerySchema = z
   .object({
     status: z.enum(ENTRY_STATUSES).optional(),
+    sourceType: z.enum(ENTRY_SOURCE_TYPES).optional(),
     dateFrom: isoDateSchema.optional(),
     dateTo: isoDateSchema.optional(),
     limit: z.coerce.number().int().min(1).max(200).default(50),

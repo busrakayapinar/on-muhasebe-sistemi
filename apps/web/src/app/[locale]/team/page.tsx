@@ -41,11 +41,11 @@ function Team({ me }: { me: Me }) {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="mt-1 text-muted-foreground">{t('description')}</p>
       </div>
       <ErrorAlert error={change.error} />
-      <ul className="divide-y rounded-lg border bg-card">
+      <ul className="panel divide-y">
         {members.data.map((member) => (
           <li key={member.userId} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1 basis-48">
@@ -80,9 +80,9 @@ function Team({ me }: { me: Me }) {
           </li>
         ))}
       </ul>
-      <section className="max-w-md space-y-4 rounded-lg border bg-card p-6">
+      <section className="max-w-md space-y-4 panel p-6">
         <div className="space-y-1">
-          <h2 className="text-lg font-semibold">{t('inviteOwner')}</h2>
+          <h2 className="section-title">{t('inviteOwner')}</h2>
           <p className="text-sm text-muted-foreground">{t('inviteOwnerDescription')}</p>
         </div>
         <SchemaForm

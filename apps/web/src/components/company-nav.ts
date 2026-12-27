@@ -1,0 +1,77 @@
+import {
+  ArrowLeftRight,
+  BookOpenText,
+  CalendarClock,
+  CalendarRange,
+  FileSpreadsheet,
+  Landmark,
+  LayoutDashboard,
+  ListTree,
+  type LucideIcon,
+  Percent,
+  ReceiptText,
+  ScrollText,
+  Settings,
+  Users,
+} from 'lucide-react';
+
+interface Item {
+  key:
+    | 'dashboard'
+    | 'documents'
+    | 'payments'
+    | 'due'
+    | 'import'
+    | 'counterparties'
+    | 'treasury'
+    | 'cheques'
+    | 'journal'
+    | 'accounts'
+    | 'rates'
+    | 'periods'
+    | 'settings';
+  path: string;
+  icon: LucideIcon;
+}
+interface Group {
+  key: 'daily' | 'cards' | 'accounting' | null;
+  items: readonly Item[];
+}
+
+/** Şirket içi menünün tek tanımı; masaüstü yan menüsü ve mobil menü aynı listeyi çizer. */
+export const COMPANY_NAV: readonly Group[] = [
+  { key: null, items: [{ key: 'dashboard', path: '', icon: LayoutDashboard }] },
+  {
+    key: 'daily',
+    items: [
+      { key: 'documents', path: '/documents', icon: ReceiptText },
+      { key: 'payments', path: '/payments', icon: ArrowLeftRight },
+      { key: 'due', path: '/due', icon: CalendarClock },
+      { key: 'import', path: '/import', icon: FileSpreadsheet },
+    ],
+  },
+  {
+    key: 'cards',
+    items: [
+      { key: 'counterparties', path: '/counterparties', icon: Users },
+      { key: 'treasury', path: '/treasury', icon: Landmark },
+      { key: 'cheques', path: '/cheques', icon: ScrollText },
+    ],
+  },
+  {
+    key: 'accounting',
+    items: [
+      { key: 'journal', path: '/journal', icon: BookOpenText },
+      { key: 'accounts', path: '/accounts', icon: ListTree },
+      { key: 'rates', path: '/rates', icon: Percent },
+      { key: 'periods', path: '/periods', icon: CalendarRange },
+    ],
+  },
+  { key: null, items: [{ key: 'settings', path: '/settings', icon: Settings }] },
+];
+
+/** Alt sayfa (örneğin cari ekstresi) kendi bölümünü etkin gösterir. */
+export function isCurrent(pathname: string, base: string, path: string): boolean {
+  const href = `${base}${path}`;
+  return path === '' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+}

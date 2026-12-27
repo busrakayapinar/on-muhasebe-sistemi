@@ -210,26 +210,40 @@ describe('onaylı fiş değişmez', () => {
     ).rejects.toThrow('Onaylı fiş');
   });
 
-  it('tablo sahibi (migration rolü) bile onaylı fişi değiştiremez', async () => {
-    await l.posted(simple());
-    const client = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
-    await client.connect();
-    try {
-      await client.query(
-        `SELECT set_config('app.current_tenant_id', $1, false), set_config('app.current_company_id', $2, false)`,
-        [l.tenant, l.company.id],
-      );
-      for (const statement of [
-        'UPDATE journal_lines SET debit = debit + 1, base_debit = base_debit + 1 WHERE debit > 0',
-        `UPDATE journal_entries SET description = 'x'`,
-      ]) {
-        await expect(client.query(statement), statement).rejects.toThrow('Onaylı fiş');
+  it(
+    'tablo sahibi (migration rolü) bile onaylı fişi değiştiremez',
+    { timeout: 40_000 },
+    async () => {
+      await l.posted(simple());
+      const client = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
+      await client.connect();
+      try {
+        await client.query(
+          `SELECT set_config('app.current_tenant_id', $1, false), set_config('app.current_company_id', $2, false)`,
+          [l.tenant, l.company.id],
+        );
+        for (const statement of [
+          'UPDATE journal_lines SET debit = debit + 1, base_debit = base_debit + 1 WHERE debit > 0',
+          `UPDATE journal_entries SET description = 'x'`,
+        ]) {
+          await expect(client.query(statement), statement).rejects.toThrow('Onaylı fiş');
+        }
+        // TRUNCATE bütün tabloyu kilitler. Paralel çalışan dosyalardaki uzun kaydı beklerken diğer
+        // okumaları da bekletmesin diye kısa sürede vazgeçip yeniden dener.
+        await client.query(`SET lock_timeout = '100ms'`);
+        const truncate = () =>
+          client.query('TRUNCATE journal_lines').then(
+            () => 'silindi',
+            (error: Error) => error.message,
+          );
+        await expect
+          .poll(truncate, { timeout: 30_000, interval: 200 })
+          .toContain('Yevmiye toplu silinemez');
+      } finally {
+        await client.end();
       }
-      await expect(client.query('TRUNCATE journal_lines')).rejects.toThrow('toplu silinemez');
-    } finally {
-      await client.end();
-    }
-  });
+    },
+  );
 });
 
 it('onay sürerken eklenen satır onaylı fişe sızmaz', async () => {

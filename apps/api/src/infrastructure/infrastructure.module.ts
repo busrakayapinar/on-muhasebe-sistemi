@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { AuditService } from '../common/audit/audit.service';
 import { SecretsService } from '../common/crypto/secrets.service';
+import { CursorService } from '../common/cursor/cursor.service';
 import { IdempotencyService } from '../common/idempotency/idempotency.service';
 import { DatabaseService } from './database/database.service';
 import { MailService } from './mail/mail.service';
@@ -13,6 +14,7 @@ const services = [
   RateLimiter,
   MailService,
   SecretsService,
+  CursorService,
   AuditService,
   IdempotencyService,
 ];

@@ -56,12 +56,12 @@ export function Members({ companyId, role, userId }: Props) {
   return (
     <>
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">{t('members')}</h2>
+        <h2 className="section-title">{t('members')}</h2>
         <ErrorAlert error={change.error} />
         {members.length === 0 ? (
           <p>{t('noMembers')}</p>
         ) : (
-          <ul className="divide-y rounded-lg border bg-card">
+          <ul className="panel divide-y">
             {members.map((member) => {
               const manageable =
                 member.userId !== userId && assignable.includes(member.role as CompanyRole);
@@ -113,8 +113,8 @@ export function Members({ companyId, role, userId }: Props) {
 
       {invitations.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold">{t('pending')}</h2>
-          <ul className="divide-y rounded-lg border bg-card">
+          <h2 className="section-title">{t('pending')}</h2>
+          <ul className="panel divide-y">
             {invitations.map((invitation) => (
               <li key={invitation.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
                 <p className="min-w-0 flex-1 basis-48 break-all">{invitation.email}</p>
@@ -137,8 +137,8 @@ export function Members({ companyId, role, userId }: Props) {
         </section>
       )}
 
-      <section className="max-w-md space-y-4 rounded-lg border bg-card p-6">
-        <h2 className="text-lg font-semibold">{t('invite')}</h2>
+      <section className="max-w-md space-y-4 panel p-6">
+        <h2 className="section-title">{t('invite')}</h2>
         <SchemaForm
           resetOnSuccess
           schema={inviteCompanyMemberSchema}

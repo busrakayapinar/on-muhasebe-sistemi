@@ -36,6 +36,22 @@ export function formatDay(isoDate: string, locale: string): string {
   );
 }
 
+/** `YYYY-MM` → "Aralık 2026" veya dar yerlerde "Ara". */
+export function formatMonth(month: string, locale: string, style: 'long' | 'short' = 'long') {
+  return new Intl.DateTimeFormat(locale, {
+    month: style,
+    ...(style === 'long' ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(new Date(`${month}-01T00:00:00Z`));
+}
+
+/** Yalnızca grafik ekseni için: "1,5 Mn". */
+export function formatCompact(value: string, locale: string): string {
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }).format(
+    exact(value),
+  );
+}
+
 export const today = () => new Intl.DateTimeFormat('en-CA').format();
 
 const SEPARATORS = { tr: { group: '.', decimal: ',' }, en: { group: ',', decimal: '.' } } as const;

@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "5.3.1",
     "@hookform/resolvers": "7.0.26",
     "@on-muhasebe/shared": "workspace:*",
     "@tanstack/react-query": "5.108.9",

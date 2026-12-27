@@ -22,6 +22,11 @@ export const DOCUMENT_TYPES = [
 ] as const;
 export type DocumentType = (typeof DOCUMENT_TYPES)[number];
 
+/** Faz 6'da girilebilen türler; stopajlı belgeler henüz desteklenmez (ADR-008). */
+export const ENTERABLE_DOCUMENT_TYPES = ['INVOICE', 'RECEIPT'] as const;
+export type EnterableDocumentType = (typeof ENTERABLE_DOCUMENT_TYPES)[number];
+
+/** INCOMING: gider/alış, OUTGOING: gelir/satış. */
 export const DOCUMENT_DIRECTIONS = ['INCOMING', 'OUTGOING'] as const;
 export type DocumentDirection = (typeof DOCUMENT_DIRECTIONS)[number];
 
@@ -40,7 +45,14 @@ export type ExchangeRateSource = (typeof EXCHANGE_RATE_SOURCES)[number];
 export const LINE_RATE_SOURCES = [...EXCHANGE_RATE_SOURCES, 'BASE'] as const;
 export type LineRateSource = (typeof LINE_RATE_SOURCES)[number];
 
-export const ENTRY_SOURCE_TYPES = ['MANUAL', 'REVERSAL', 'TRANSFER', 'CHEQUE'] as const;
+export const ENTRY_SOURCE_TYPES = [
+  'MANUAL',
+  'REVERSAL',
+  'TRANSFER',
+  'CHEQUE',
+  'DOCUMENT',
+  'PAYMENT',
+] as const;
 export type EntrySourceType = (typeof ENTRY_SOURCE_TYPES)[number];
 
 export const CHEQUE_TYPES = ['CHEQUE', 'PROMISSORY_NOTE'] as const;
@@ -59,3 +71,10 @@ export const CHEQUE_STATUSES = [
   'BOUNCED',
 ] as const;
 export type ChequeStatus = (typeof CHEQUE_STATUSES)[number];
+
+/** COLLECTION: müşteriden tahsilat, PAYMENT: tedarikçiye ödeme. */
+export const PAYMENT_DIRECTIONS = ['COLLECTION', 'PAYMENT'] as const;
+export type PaymentDirection = (typeof PAYMENT_DIRECTIONS)[number];
+
+export const IMPORT_KINDS = ['COUNTERPARTIES', 'DOCUMENTS'] as const;
+export type ImportKind = (typeof IMPORT_KINDS)[number];

@@ -29,6 +29,6 @@ import { TcmbClient } from './tcmb.client';
     TaxRateService,
     TcmbClient,
   ],
-  exports: [AccountService, JournalReader, LedgerService],
+  exports: [AccountService, JournalReader, LedgerService, TaxRateService],
 })
 export class AccountingModule {}

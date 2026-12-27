@@ -174,7 +174,7 @@ function Editor(
   const control = 'h-10 text-sm';
   return (
     <section className="space-y-4">
-      <h1 className="text-lg font-semibold">{entry ? t('editTitle') : t('add')}</h1>
+      <h1 className="page-title">{entry ? t('editTitle') : t('add')}</h1>
       <form className="space-y-4" onSubmit={submit}>
         <div className="grid gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
           <label className="space-y-1.5 text-sm font-medium">
@@ -201,10 +201,10 @@ function Editor(
           {rows.map((row, index) => {
             const isTreasury = props.treasury.some(({ accountId }) => accountId === row.accountId);
             return (
-              <li key={row.key} className="rounded-lg border bg-card p-3">
-                <fieldset className="grid grid-cols-2 items-end gap-3 md:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_7rem_7rem_5.5rem_6rem_auto]">
+              <li key={row.key} className="panel p-3">
+                <fieldset className="grid grid-cols-2 items-end gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_7rem_7rem_5.5rem_6rem_auto]">
                   <legend className="sr-only">{t('line', { number: index + 1 })}</legend>
-                  <label className="col-span-2 space-y-1 text-sm md:col-span-1">
+                  <label className="col-span-2 space-y-1 text-sm xl:col-span-1">
                     <span className="block text-muted-foreground">{t('account')}</span>
                     <Select
                       required
@@ -220,7 +220,7 @@ function Editor(
                       ))}
                     </Select>
                   </label>
-                  <label className="col-span-2 space-y-1 text-sm md:col-span-1">
+                  <label className="col-span-2 space-y-1 text-sm xl:col-span-1">
                     <span className="block text-muted-foreground">{t('card')}</span>
                     <Select
                       className={control}

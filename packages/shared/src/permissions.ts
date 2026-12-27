@@ -33,6 +33,12 @@ const PERMISSION_ROLES = {
   'cheque.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
   'counterparty.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
   'counterparty.risk_limit': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  /** Cari ekstre, vade ve özet. */
+  'report.read': TENANT_ROLES,
+  /** RBAC_MATRIX Not 2: gelir-gider toplamlarını finans personeli göremez. */
+  'report.performance': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'READ_ONLY_AUDITOR'],
+  'report.export': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'READ_ONLY_AUDITOR'],
+  'import.run': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
 } as const satisfies Record<string, readonly TenantRole[]>;
 
 export type Permission = keyof typeof PERMISSION_ROLES;

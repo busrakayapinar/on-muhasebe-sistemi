@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { CompanyScreen } from '@/components/company-screen';
 import { ErrorAlert } from '@/components/error-alert';
-import { LoadError, Loading } from '@/components/states';
+import { EmptyState, LoadError, Loading } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/form-controls';
 import { type AccountNode, buildTree, filterTree, groupIds } from '@/lib/account-tree';
@@ -33,7 +33,7 @@ function Accounts({ company }: { company: Company }) {
   return (
     <section className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="mt-1 text-muted-foreground">{t('description')}</p>
       </div>
       {accounts.isError ? (
@@ -92,9 +92,9 @@ function Tree({ accounts }: { accounts: Account[] }) {
         </Button>
       </div>
       {visible.length === 0 ? (
-        <p role="status">{t('noResults')}</p>
+        <EmptyState text={t('noResults')} />
       ) : (
-        <div className="rounded-lg border bg-card py-1">
+        <div className="panel py-1">
           <Branch
             nodes={visible}
             depth={0}

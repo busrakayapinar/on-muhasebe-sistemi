@@ -7,9 +7,10 @@ import {
   counterpartyListSchema,
   type CounterpartyList,
   hasPermission,
+  taxRateListSchema,
   treasuryAccountListSchema,
 } from '@on-muhasebe/shared';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale } from 'next-intl';
 import { useCallback } from 'react';
 import type { FormField } from '@/components/schema-form';
@@ -54,15 +55,36 @@ export function useCounterpartyOptions(companyId: string) {
   });
 }
 
+/** Belge tarihinde geçerli KDV oranları. */
+export function useTaxRatesOn(companyId: string, date: string) {
+  return useQuery({
+    queryKey: ['tax-rates', companyId, date],
+    queryFn: async () =>
+      (await read(`/companies/${companyId}/tax-rates?date=${date}`, taxRateListSchema)).data,
+    enabled: date !== '',
+    placeholderData: keepPreviousData,
+  });
+}
+
+const LEDGER_KEYS = [
+  'journal',
+  'treasury',
+  'cheques',
+  'counterparties',
+  'accounts',
+  'documents',
+  'statement',
+  'due',
+  'dashboard',
+];
+
 /** Fiş, kasa, çek ve cari bakiyesi aynı deftere dayanır; biri değişince hepsi yenilenir. */
 export function useLedgerRefresh(companyId: string) {
   const client = useQueryClient();
   return useCallback(
     () =>
       Promise.all(
-        ['journal', 'treasury', 'cheques', 'counterparties', 'accounts'].map((key) =>
-          client.invalidateQueries({ queryKey: [key, companyId] }),
-        ),
+        LEDGER_KEYS.map((key) => client.invalidateQueries({ queryKey: [key, companyId] })),
       ),
     [client, companyId],
   );

@@ -73,8 +73,9 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 - `exchange_rates`: `id, tenant_id, company_id, base_currency, quote_currency, rate (NUMERIC(19,8)), rate_date, source (TCMB|MANUAL)` (Şirket kapsamlı, bkz. ADR-006)
 - `fiscal_periods`: `id, tenant_id, company_id, year, month, status (OPEN|SOFT_CLOSED|LOCKED), closed_by, closed_at`
 - `entry_counters`: `tenant_id, company_id, fiscal_year, last_no` (`entry_no` onay anında buradan verilir)
-- `financial_documents`: `id, tenant_id, company_id, document_type (INVOICE|RECEIPT|SELF_EMPLOYMENT_RECEIPT|PRODUCER_RECEIPT), direction (INCOMING|OUTGOING), is_return, document_no, document_date, due_date, counterparty_id, currency, exchange_rate, rate_date, rate_source, net_total, vat_total, vat_withheld_total, income_tax_withheld_total, other_deductions_total, payable_total, status (DRAFT|POSTED), document_file_id, journal_entry_id, version`
-- `financial_document_lines`: `id, tenant_id, company_id, document_id, line_no, description, quantity, unit_price, net_amount, tax_rate_id, vat_amount, vat_exemption_reason, vat_withholding_rate_id, vat_withheld_amount, income_tax_rate, income_tax_amount`
+- `financial_documents`: `id, tenant_id, company_id, direction (INCOMING|OUTGOING), document_type (INVOICE|RECEIPT), document_no, document_date, due_date, counterparty_id, currency, net_total, vat_total, payable_total, paid_treasury_account_id, journal_entry_id` (Durum ve kalan tutar saklanmaz, `document_states` görünümünden okunur; tevkifat kolonları ilgili fazda eklenir, bkz. ADR-008)
+- `financial_document_lines`: `id, tenant_id, company_id, document_id, line_no, description, account_id, quantity, unit_price, net_amount, tax_rate_id, vat_amount, vat_exemption_reason`
+- `payment_allocations`: `id, tenant_id, company_id, document_id, journal_entry_id, amount` (Belgeyi kapatan fiş; bkz. ADR-008)
 - `journal_entries`: `id, tenant_id, company_id, fiscal_year, entry_no, document_date, transaction_date, due_date, posted_at, description, status (DRAFT|POSTED), reversal_of_id, source_type, source_id, idempotency_key, override_reason, created_by, version` (`REVERSED` saklanmaz; bağlı ters kayıt varsa API durumu böyle gösterir, bkz. ADR-003)
 - `journal_lines`: `id, tenant_id, company_id, journal_entry_id, line_no, description, account_id, counterparty_id, debit (NUMERIC(19,4)), credit (NUMERIC(19,4)), currency, exchange_rate (NUMERIC(19,8)), rate_date, rate_source, base_debit (NUMERIC(19,4)), base_credit (NUMERIC(19,4))`
 - `treasury_accounts`: `id, tenant_id, company_id, type (CASH|BANK|POS), account_id, name, bank_name, iban, currency, current_balance (NUMERIC(19,4)), is_active, version` (Her kaydın kendi alt hesabı vardır; bakiyeyi yalnızca fiş onayı değiştirir, bkz. ADR-007)
@@ -89,5 +90,5 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 
 ## 4. Performans ve Ölçekleme Stratejisi
 - **Kompozit İndeksler:** `transaction_date` taşıyan tablolarda `(tenant_id, company_id, transaction_date DESC)`, diğer şirket tablolarında kendi tarih kolonuyla aynı düzen; `status` taşıyan tablolarda `(tenant_id, status)` indeksi zorunludur.
-- **Dashboard Özet Cache:** Yevmiye kaydı `POSTED` olduğunda yalnızca ilgili `t:{tenantId}:c:{companyId}:...:{yearMonth}` Redis cache anahtarı geçersiz kılınır (`invalidate`).
+- **Dashboard Özet Cache:** Redis anahtarı şirketin onaylı fiş sayısını taşır; her onay ve ters kayıttan sonra yeni anahtar okunur, eskisi 5 dakikada silinir (ADR-008).
 - **Doğrudan S3 Yükleme:** Dosyalar API sunucusunu meşgul etmeden istemciden doğrudan pre-signed URL ile private bucket'a yüklenir; ardından NestJS webhook/callback ile BullMQ OCR işini tetikler.

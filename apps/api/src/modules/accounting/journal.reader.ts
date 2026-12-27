@@ -9,7 +9,7 @@ import {
 } from '@on-muhasebe/shared';
 import { and, asc, desc, eq, gte, inArray, lt, lte, or, sql } from 'drizzle-orm';
 import type { CompanyScope } from '../../common/access/company-scope';
-import { SecretsService } from '../../common/crypto/secrets.service';
+import { CursorService } from '../../common/cursor/cursor.service';
 import { notFound } from '../../common/errors/app.exception';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
@@ -19,25 +19,27 @@ import {
   journalLines,
 } from '../../infrastructure/database/schema';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
-import { invalidField } from './journal.errors';
 
 type EntryRow = typeof journalEntries.$inferSelect;
-interface Position {
-  date: string;
-  id: string;
-}
 
 /** Yevmiyeyi okur; hiçbir şey yazmaz. Bakiyeler yalnızca onaylı fişlerden hesaplanır. */
 @Injectable()
 export class JournalReader {
   constructor(
     private readonly database: DatabaseService,
-    private readonly secrets: SecretsService,
+    private readonly cursors: CursorService,
   ) {}
 
   async list(scope: CompanyScope, query: JournalEntryQuery): Promise<JournalEntryList> {
-    const filter = JSON.stringify([scope.companyId, query.status, query.dateFrom, query.dateTo]);
-    const after = query.cursor === undefined ? null : this.decode(query.cursor, filter);
+    const filter = [
+      'journal',
+      scope.companyId,
+      query.status,
+      query.sourceType,
+      query.dateFrom,
+      query.dateTo,
+    ];
+    const [date, id] = this.cursors.decode(query.cursor, filter);
     return this.database.withTenantContext(scope, async (tx) => {
       const rows = await tx
         .select()
@@ -46,35 +48,24 @@ export class JournalReader {
           and(
             this.own(scope),
             query.status ? eq(journalEntries.status, query.status) : undefined,
+            query.sourceType ? eq(journalEntries.sourceType, query.sourceType) : undefined,
             query.dateFrom ? gte(journalEntries.transactionDate, query.dateFrom) : undefined,
             query.dateTo ? lte(journalEntries.transactionDate, query.dateTo) : undefined,
-            after
+            date && id
               ? or(
-                  lt(journalEntries.transactionDate, after.date),
-                  and(
-                    eq(journalEntries.transactionDate, after.date),
-                    lt(journalEntries.id, after.id),
-                  ),
+                  lt(journalEntries.transactionDate, date),
+                  and(eq(journalEntries.transactionDate, date), lt(journalEntries.id, id)),
                 )
               : undefined,
           ),
         )
         .orderBy(desc(journalEntries.transactionDate), desc(journalEntries.id))
         .limit(query.limit + 1);
-      const page = rows.slice(0, query.limit);
-      const last = page.at(-1);
-      const hasMore = rows.length > page.length;
-      return {
-        data: await this.summaries(tx, scope, page),
-        page: {
-          limit: query.limit,
-          hasMore,
-          nextCursor:
-            hasMore && last
-              ? this.encode({ date: last.transactionDate, id: last.id }, filter)
-              : null,
-        },
-      };
+      const { data, page } = this.cursors.page(rows, query.limit, filter, (last) => [
+        last.transactionDate,
+        last.id,
+      ]);
+      return { data: await this.summaries(tx, scope, data), page };
     });
   }
 
@@ -227,21 +218,6 @@ export class JournalReader {
         version: row.version,
       };
     });
-  }
-
-  /** Cursor yetki taşımaz; yalnızca filtreyle birlikte imzalanmış son konumdur. */
-  private encode({ date, id }: Position, filter: string): string {
-    const position = `${date}_${id}`;
-    return `${position}.${this.secrets.keyedHash(`cursor:${filter}:${position}`)}`;
-  }
-
-  private decode(cursor: string, filter: string): Position {
-    const position = cursor.split('.')[0] ?? '';
-    const [date = '', id = ''] = position.split('_');
-    if (this.encode({ date, id }, filter) !== cursor) {
-      throw invalidField('cursor', 'INVALID', 'Sayfa bilgisi geçersiz. Listeyi yeniden açın.');
-    }
-    return { date, id };
   }
 
   private own(scope: CompanyScope) {

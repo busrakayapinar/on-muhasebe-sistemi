@@ -9,5 +9,6 @@ import { TreasuryService } from './treasury.service';
   imports: [AccountingModule],
   controllers: [ChequeController, TreasuryController],
   providers: [ChequeService, TreasuryService],
+  exports: [TreasuryService],
 })
 export class TreasuryModule {}

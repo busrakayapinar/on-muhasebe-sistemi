@@ -40,29 +40,27 @@ export class TaxRateService {
    * Tarih verilirse o gün geçerli oranlar, verilmezse tüm geçmiş. Aynı kodda şirketin kendi
    * oranı sistem oranının yerine geçer.
    */
-  async list(scope: CompanyScope, date?: string): Promise<TaxRate[]> {
-    const rows = await this.database.withTenantContext(scope, (tx) =>
-      tx
-        .select()
-        .from(taxRates)
-        .where(
-          and(
-            eq(taxRates.countryCode, COUNTRY),
-            or(isNull(taxRates.companyId), this.own(scope)),
-            date
-              ? and(
-                  lte(taxRates.validFrom, date),
-                  or(isNull(taxRates.validTo), gte(taxRates.validTo, date)),
-                )
-              : undefined,
-          ),
-        )
-        .orderBy(
-          asc(taxRates.code),
-          sql`${taxRates.companyId} NULLS LAST`,
-          desc(taxRates.validFrom),
+  list(scope: CompanyScope, date?: string): Promise<TaxRate[]> {
+    return this.database.withTenantContext(scope, (tx) => this.find(tx, scope, date));
+  }
+
+  async find(tx: Transaction, scope: CompanyScope, date?: string): Promise<TaxRate[]> {
+    const rows = await tx
+      .select()
+      .from(taxRates)
+      .where(
+        and(
+          eq(taxRates.countryCode, COUNTRY),
+          or(isNull(taxRates.companyId), this.own(scope)),
+          date
+            ? and(
+                lte(taxRates.validFrom, date),
+                or(isNull(taxRates.validTo), gte(taxRates.validTo, date)),
+              )
+            : undefined,
         ),
-    );
+      )
+      .orderBy(asc(taxRates.code), sql`${taxRates.companyId} NULLS LAST`, desc(taxRates.validFrom));
     const rates = rows.map(toTaxRate);
     if (!date) return rates;
     // Sıralama şirket satırını öne koyar; her kodun ilk satırı geçerli orandır.

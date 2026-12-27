@@ -59,7 +59,7 @@ function Periods({ company }: { company: Company }) {
   return (
     <section className="space-y-4">
       <div>
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <p className="mt-1 text-muted-foreground">{t('description')}</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
@@ -90,7 +90,7 @@ function Periods({ company }: { company: Company }) {
       ) : !periods.data ? (
         <Loading />
       ) : (
-        <ul className="divide-y rounded-lg border bg-card">
+        <ul className="panel divide-y">
           {periods.data.map((period) => (
             <li key={period.month} className="flex flex-wrap items-center gap-3 px-4 py-3">
               <span className="min-w-36 flex-1 font-medium">{label(period)}</span>

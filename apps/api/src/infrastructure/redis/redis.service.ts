@@ -36,6 +36,15 @@ export class RedisService implements OnApplicationShutdown {
     return { count, ttlSeconds };
   }
 
+  /** Önbellek işi durdurmaz: Redis yanıt vermezse değer yok sayılır, çağıran veritabanından okur. */
+  async cached(key: string): Promise<string | null> {
+    return this.client.get(key).catch(() => null);
+  }
+
+  async cache(key: string, value: string, ttlSeconds: number): Promise<void> {
+    await this.client.set(key, value, 'EX', ttlSeconds).catch(() => undefined);
+  }
+
   async remove(keys: string[]): Promise<void> {
     if (keys.length > 0) await this.client.del(...keys);
   }

@@ -17,6 +17,7 @@ import { Pagination } from '@/components/pagination';
 import { SchemaForm } from '@/components/schema-form';
 import { LoadError, Loading } from '@/components/states';
 import { Alert } from '@/components/ui/form-controls';
+import { Table } from '@/components/ui/table';
 import { read, write } from '@/lib/api';
 import { decimalInput, formatDay, formatDecimal, parseDecimal, today } from '@/lib/format';
 
@@ -42,7 +43,7 @@ export function ExchangeRates({ company }: { company: Company }) {
   return (
     <section className="space-y-4">
       <div>
-        <h2 className="text-lg font-semibold">{t('fxTitle')}</h2>
+        <h2 className="section-title">{t('fxTitle')}</h2>
         <p className="mt-1 text-muted-foreground">
           {t('fxDescription', { currency: company.baseCurrency })}
         </p>
@@ -50,7 +51,7 @@ export function ExchangeRates({ company }: { company: Company }) {
       {canManage && (
         <div className="grid items-start gap-4 md:grid-cols-2">
           {company.baseCurrency === 'TRY' && (
-            <div className="space-y-4 rounded-lg border bg-card p-6">
+            <div className="space-y-4 panel p-6">
               <h3 className="font-semibold">{t('import')}</h3>
               <p className="text-sm text-muted-foreground">{t('importDescription')}</p>
               <SchemaForm
@@ -79,7 +80,7 @@ export function ExchangeRates({ company }: { company: Company }) {
               )}
             </div>
           )}
-          <div className="space-y-4 rounded-lg border bg-card p-6">
+          <div className="space-y-4 panel p-6">
             <h3 className="font-semibold">{t('manual')}</h3>
             <p className="text-sm text-muted-foreground">{t('manualNote')}</p>
             <SchemaForm
@@ -117,32 +118,30 @@ export function ExchangeRates({ company }: { company: Company }) {
         <p>{canManage ? t('empty') : t('emptyReadOnly')}</p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-muted-foreground">
-                  <th className={`${cell} font-medium`}>{t('date')}</th>
-                  <th className={`${cell} font-medium`}>{t('currency')}</th>
-                  <th className={`${cell} text-right font-medium`}>{company.baseCurrency}</th>
-                  <th className={`${cell} font-medium`}>{t('source')}</th>
+          <Table label={t('fxTitle')}>
+            <thead>
+              <tr className="border-b text-left text-muted-foreground">
+                <th className={`${cell} font-medium`}>{t('date')}</th>
+                <th className={`${cell} font-medium`}>{t('currency')}</th>
+                <th className={`${cell} text-right font-medium`}>{company.baseCurrency}</th>
+                <th className={`${cell} font-medium`}>{t('source')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {rates.data.data.map((rate) => (
+                <tr key={rate.id}>
+                  <td className={`${cell} whitespace-nowrap`}>
+                    {formatDay(rate.rateDate, locale)}
+                  </td>
+                  <td className={cell}>{rate.baseCurrency}</td>
+                  <td className={`${cell} text-right tabular-nums`}>
+                    {formatDecimal(rate.rate, locale, 4)}
+                  </td>
+                  <td className={cell}>{t(rate.source)}</td>
                 </tr>
-              </thead>
-              <tbody className="divide-y">
-                {rates.data.data.map((rate) => (
-                  <tr key={rate.id}>
-                    <td className={`${cell} whitespace-nowrap`}>
-                      {formatDay(rate.rateDate, locale)}
-                    </td>
-                    <td className={cell}>{rate.baseCurrency}</td>
-                    <td className={`${cell} text-right tabular-nums`}>
-                      {formatDecimal(rate.rate, locale, 4)}
-                    </td>
-                    <td className={cell}>{t(rate.source)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+              ))}
+            </tbody>
+          </Table>
           <Pagination page={page} totalPages={rates.data.page.totalPages} onChange={setPage} />
         </>
       )}

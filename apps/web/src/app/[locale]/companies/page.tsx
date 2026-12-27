@@ -24,7 +24,7 @@ function Companies({ me }: { me: Me }) {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         {me.activeTenantId && <p className="mt-1 text-muted-foreground">{t('description')}</p>}
       </div>
       <TenantPicker me={me} />
@@ -91,7 +91,7 @@ function CompanyList({ tenantId, isOwner }: { tenantId: string; isOwner: boolean
           {t('empty')} {isOwner ? t('emptyOwner') : t('emptyMember')}
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card">
+        <ul className="panel divide-y">
           {companies.data.map((company) => (
             <li key={company.id}>
               <Link
@@ -108,8 +108,8 @@ function CompanyList({ tenantId, isOwner }: { tenantId: string; isOwner: boolean
       )}
       {isOwner && !adding && <Button onClick={() => setAdding(true)}>{t('add')}</Button>}
       {isOwner && adding && (
-        <section className="max-w-md space-y-4 rounded-lg border bg-card p-6">
-          <h2 className="text-lg font-semibold">{t('add')}</h2>
+        <section className="max-w-md space-y-4 panel p-6">
+          <h2 className="section-title">{t('add')}</h2>
           <SchemaForm
             schema={createCompanySchema}
             fields={[

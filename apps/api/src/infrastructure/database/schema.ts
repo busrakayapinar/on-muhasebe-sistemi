@@ -4,6 +4,8 @@ import {
   CHEQUE_STATUSES,
   CHEQUE_TYPES,
   COUNTERPARTY_TYPES,
+  DOCUMENT_DIRECTIONS,
+  ENTERABLE_DOCUMENT_TYPES,
   ENTRY_SOURCE_TYPES,
   ENTRY_STATUSES,
   EXCHANGE_RATE_SOURCES,
@@ -24,6 +26,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  pgView,
   primaryKey,
   smallint,
   text,
@@ -731,3 +734,175 @@ export const chequeMovements = pgTable(
     }),
   ],
 );
+
+/**
+ * Gelir/gider belgesi. Durum saklanmaz; bağlı yevmiye fişinden okunur (ADR-008). Yazılan belge
+ * değişmez, yalnızca taslak fişiyle birlikte silinebilir.
+ */
+export const financialDocuments = pgTable(
+  'financial_documents',
+  {
+    id: id(),
+    ...companyScope,
+    direction: text('direction', { enum: DOCUMENT_DIRECTIONS }).notNull(),
+    documentType: text('document_type', { enum: ENTERABLE_DOCUMENT_TYPES }).notNull(),
+    documentNo: text('document_no'),
+    documentDate: date('document_date').notNull(),
+    dueDate: date('due_date').notNull(),
+    counterpartyId: uuid('counterparty_id'),
+    currency: text('currency')
+      .notNull()
+      .references(() => currencies.code),
+    netTotal: amount('net_total').notNull(),
+    vatTotal: amount('vat_total').notNull(),
+    payableTotal: amount('payable_total').notNull(),
+    /** Belge girilirken kapatıldıysa ödemenin yapıldığı kasa/banka. */
+    paidTreasuryAccountId: uuid('paid_treasury_account_id'),
+    journalEntryId: uuid('journal_entry_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('financial_documents_company_id').on(t.tenantId, t.companyId, t.id),
+    unique('financial_documents_entry').on(t.tenantId, t.companyId, t.journalEntryId),
+    index('financial_documents_date').on(
+      t.tenantId,
+      t.companyId,
+      t.documentDate.desc(),
+      t.id.desc(),
+    ),
+    index('financial_documents_due').on(t.tenantId, t.companyId, t.dueDate),
+    // Cari süzgeci ve mükerrer fatura denetimi.
+    index('financial_documents_counterparty').on(
+      t.tenantId,
+      t.companyId,
+      t.counterpartyId,
+      sql`upper(${t.documentNo})`,
+    ),
+    companyFk('financial_documents_company_fk', t),
+    foreignKey({
+      name: 'financial_documents_counterparty_fk',
+      columns: [t.tenantId, t.companyId, t.counterpartyId],
+      foreignColumns: [counterparties.tenantId, counterparties.companyId, counterparties.id],
+    }),
+    foreignKey({
+      name: 'financial_documents_treasury_fk',
+      columns: [t.tenantId, t.companyId, t.paidTreasuryAccountId],
+      foreignColumns: [treasuryAccounts.tenantId, treasuryAccounts.companyId, treasuryAccounts.id],
+    }),
+    foreignKey({
+      name: 'financial_documents_entry_fk',
+      columns: [t.tenantId, t.companyId, t.journalEntryId],
+      foreignColumns: [journalEntries.tenantId, journalEntries.companyId, journalEntries.id],
+    }),
+    check('financial_documents_direction', oneOf(t.direction, DOCUMENT_DIRECTIONS)),
+    check('financial_documents_type', oneOf(t.documentType, ENTERABLE_DOCUMENT_TYPES)),
+    check(
+      'financial_documents_invoice',
+      sql`${t.documentType} <> 'INVOICE' OR (${t.documentNo} IS NOT NULL AND ${t.counterpartyId} IS NOT NULL)`,
+    ),
+    check(
+      'financial_documents_settled',
+      sql`num_nonnulls(${t.counterpartyId}, ${t.paidTreasuryAccountId}) > 0`,
+    ),
+    check('financial_documents_dates', sql`${t.dueDate} >= ${t.documentDate}`),
+    check(
+      'financial_documents_totals',
+      sql`${t.netTotal} > 0 AND ${t.vatTotal} >= 0 AND ${t.payableTotal} = ${t.netTotal} + ${t.vatTotal}`,
+    ),
+  ],
+);
+
+export const financialDocumentLines = pgTable(
+  'financial_document_lines',
+  {
+    id: id(),
+    ...companyScope,
+    documentId: uuid('document_id').notNull(),
+    lineNo: smallint('line_no').notNull(),
+    description: text('description').notNull(),
+    accountId: uuid('account_id').notNull(),
+    quantity: amount('quantity').notNull(),
+    unitPrice: amount('unit_price').notNull(),
+    netAmount: amount('net_amount').notNull(),
+    taxRateId: uuid('tax_rate_id').references(() => taxRates.id),
+    vatAmount: amount('vat_amount').notNull(),
+    vatExemptionReason: text('vat_exemption_reason'),
+  },
+  (t) => [
+    unique('financial_document_lines_no').on(t.tenantId, t.companyId, t.documentId, t.lineNo),
+    companyFk('financial_document_lines_company_fk', t),
+    foreignKey({
+      name: 'financial_document_lines_document_fk',
+      columns: [t.tenantId, t.companyId, t.documentId],
+      foreignColumns: [
+        financialDocuments.tenantId,
+        financialDocuments.companyId,
+        financialDocuments.id,
+      ],
+    }),
+    foreignKey({
+      name: 'financial_document_lines_account_fk',
+      columns: [t.tenantId, t.companyId, t.accountId],
+      foreignColumns: [accounts.tenantId, accounts.companyId, accounts.id],
+    }),
+    check(
+      'financial_document_lines_amounts',
+      sql`${t.quantity} > 0 AND ${t.unitPrice} > 0 AND ${t.netAmount} > 0 AND ${t.vatAmount} >= 0`,
+    ),
+    // KDV'siz satırın gerekçesi zorunludur; istisna "%0 oran" sayılmaz.
+    check(
+      'financial_document_lines_exemption',
+      sql`(${t.taxRateId} IS NULL) = (${t.vatExemptionReason} IS NOT NULL) AND (${t.taxRateId} IS NOT NULL OR ${t.vatAmount} = 0)`,
+    ),
+  ],
+);
+
+/** Bir cari hareketinin (tahsilat, ödeme, çek) belgeye mahsup edilen kısmı. */
+export const paymentAllocations = pgTable(
+  'payment_allocations',
+  {
+    id: id(),
+    ...companyScope,
+    documentId: uuid('document_id').notNull(),
+    journalEntryId: uuid('journal_entry_id').notNull(),
+    amount: amount('amount').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('payment_allocations_pair').on(t.tenantId, t.companyId, t.documentId, t.journalEntryId),
+    index('payment_allocations_entry').on(t.tenantId, t.companyId, t.journalEntryId),
+    companyFk('payment_allocations_company_fk', t),
+    foreignKey({
+      name: 'payment_allocations_document_fk',
+      columns: [t.tenantId, t.companyId, t.documentId],
+      foreignColumns: [
+        financialDocuments.tenantId,
+        financialDocuments.companyId,
+        financialDocuments.id,
+      ],
+    }),
+    foreignKey({
+      name: 'payment_allocations_entry_fk',
+      columns: [t.tenantId, t.companyId, t.journalEntryId],
+      foreignColumns: [journalEntries.tenantId, journalEntries.companyId, journalEntries.id],
+    }),
+    check('payment_allocations_amount', sql`${t.amount} > 0`),
+  ],
+);
+
+/** Geçerli eşleştirmeler; tanımı ve kuralları 0008 numaralı migration'dadır. */
+export const activeAllocations = pgView('active_allocations', {
+  id: uuid('id').notNull(),
+  ...companyScope,
+  documentId: uuid('document_id').notNull(),
+  journalEntryId: uuid('journal_entry_id').notNull(),
+  amount: amount('amount').notNull(),
+}).existing();
+
+/** Belgenin fişten okunan durumu ve kalan tutarı (0008). */
+export const documentStates = pgView('document_states', {
+  documentId: uuid('document_id').notNull(),
+  ...companyScope,
+  status: text('status', { enum: ['DRAFT', 'POSTED', 'REVERSED'] }).notNull(),
+  openAmount: amount('open_amount').notNull(),
+}).existing();

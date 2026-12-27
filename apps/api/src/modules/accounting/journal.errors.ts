@@ -49,6 +49,20 @@ const DATABASE_RULES: Record<string, () => AppException> = {
   journal_treasury_currency: treasuryCurrency,
   journal_entries_reversal: () =>
     new AppException(409, 'ALREADY_REVERSED', 'Bu fişin ters kaydı zaten var.'),
+  allocation_exceeds_document: () =>
+    new AppException(
+      422,
+      'ALLOCATION_EXCEEDS_DOCUMENT',
+      'Eşleştirme, faturanın kalan tutarını aşıyor. Listeyi yenileyip tekrar deneyin.',
+      [{ field: 'allocations', issue: 'EXCEEDS_DOCUMENT' }],
+    ),
+  allocation_exceeds_entry: () =>
+    new AppException(
+      422,
+      'ALLOCATION_EXCEEDS_ENTRY',
+      'Eşleştirme, işlemin kalan tutarını aşıyor. Listeyi yenileyip tekrar deneyin.',
+      [{ field: 'amount', issue: 'EXCEEDS_ENTRY' }],
+    ),
   journal_entries_idempotency: () =>
     new AppException(
       422,

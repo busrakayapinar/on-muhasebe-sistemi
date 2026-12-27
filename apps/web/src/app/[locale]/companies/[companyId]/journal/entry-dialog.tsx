@@ -18,6 +18,7 @@ import { LoadError, Loading } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/form-controls';
+import { Table } from '@/components/ui/table';
 import { ApiRequestError, read, write } from '@/lib/api';
 import { formatDay, formatDecimal, formatMoney, today } from '@/lib/format';
 import { overrideField, useLedgerRefresh } from '@/lib/ledger';
@@ -74,50 +75,48 @@ function Lines({ entry, currency }: { entry: JournalEntry; currency: string }) {
       <p>
         {formatDay(entry.transactionDate, locale)} · {t(entry.status)} · {entry.description}
       </p>
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              <th className={`${cell} font-medium`}>{t('account')}</th>
-              <th className={`${number} font-medium`}>{t('debit')}</th>
-              <th className={`${number} font-medium`}>{t('credit')}</th>
+      <Table label={t('title')}>
+        <thead>
+          <tr className="border-b text-left text-muted-foreground">
+            <th className={`${cell} font-medium`}>{t('account')}</th>
+            <th className={`${number} font-medium`}>{t('debit')}</th>
+            <th className={`${number} font-medium`}>{t('credit')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {entry.lines.map((line) => (
+            <tr key={line.id}>
+              <td className={cell}>
+                <span className="tabular-nums">{line.accountCode}</span> {line.accountName}
+                {line.counterpartyName && (
+                  <p className="text-muted-foreground">{line.counterpartyName}</p>
+                )}
+                {line.description && <p className="text-muted-foreground">{line.description}</p>}
+                {line.rateSource !== 'BASE' && (
+                  <p className="text-muted-foreground tabular-nums">
+                    {formatMoney(
+                      money(line.debit).isZero() ? line.credit : line.debit,
+                      line.currency,
+                      locale,
+                    )}{' '}
+                    × {formatDecimal(line.exchangeRate, locale, 4)} (
+                    {formatDay(line.rateDate, locale)})
+                  </p>
+                )}
+              </td>
+              <td className={number}>{amount(line.baseDebit)}</td>
+              <td className={number}>{amount(line.baseCredit)}</td>
             </tr>
-          </thead>
-          <tbody className="divide-y">
-            {entry.lines.map((line) => (
-              <tr key={line.id}>
-                <td className={cell}>
-                  <span className="tabular-nums">{line.accountCode}</span> {line.accountName}
-                  {line.counterpartyName && (
-                    <p className="text-muted-foreground">{line.counterpartyName}</p>
-                  )}
-                  {line.description && <p className="text-muted-foreground">{line.description}</p>}
-                  {line.rateSource !== 'BASE' && (
-                    <p className="text-muted-foreground tabular-nums">
-                      {formatMoney(
-                        money(line.debit).isZero() ? line.credit : line.debit,
-                        line.currency,
-                        locale,
-                      )}{' '}
-                      × {formatDecimal(line.exchangeRate, locale, 4)} (
-                      {formatDay(line.rateDate, locale)})
-                    </p>
-                  )}
-                </td>
-                <td className={number}>{amount(line.baseDebit)}</td>
-                <td className={number}>{amount(line.baseCredit)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t font-medium">
-              <td className={cell}>{t('total')}</td>
-              <td className={number}>{amount(entry.total)}</td>
-              <td className={number}>{amount(entry.total)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr className="border-t font-medium">
+            <td className={cell}>{t('total')}</td>
+            <td className={number}>{amount(entry.total)}</td>
+            <td className={number}>{amount(entry.total)}</td>
+          </tr>
+        </tfoot>
+      </Table>
     </div>
   );
 }

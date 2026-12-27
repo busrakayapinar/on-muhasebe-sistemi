@@ -154,7 +154,7 @@ export class LedgerService {
       throw new AppException(
         409,
         'ENTRY_SOURCE_MANAGED',
-        'Bu taslağı bir virman veya çek/senet işlemi oluşturdu. Taslağı silip işlemi yeniden girin.',
+        'Bu taslağı başka bir işlem oluşturdu. Taslağı silip işlemi yeniden girin.',
       );
     }
     const drafts = await this.resolveLines(tx, scope, input);

@@ -18,10 +18,11 @@ import { useState } from 'react';
 import { CompanyScreen } from '@/components/company-screen';
 import { ErrorAlert } from '@/components/error-alert';
 import { SchemaForm } from '@/components/schema-form';
-import { LoadError, Loading } from '@/components/states';
+import { EmptyState, LoadError, Loading } from '@/components/states';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Alert } from '@/components/ui/form-controls';
+import { Table } from '@/components/ui/table';
 import { write } from '@/lib/api';
 import { formatMoney, today } from '@/lib/format';
 import { overrideField, useAmountCodec, useLedgerRefresh, useTreasuryAccounts } from '@/lib/ledger';
@@ -41,7 +42,7 @@ function Treasury({ company }: { company: Company }) {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">{t('title')}</h1>
+        <h1 className="page-title">{t('title')}</h1>
         <div className="flex flex-wrap gap-2">
           {hasPermission(company.role, 'treasury.transact') && active.length > 1 && (
             <Button
@@ -69,7 +70,7 @@ function Treasury({ company }: { company: Company }) {
       ) : !accounts.data ? (
         <Loading />
       ) : accounts.data.length === 0 ? (
-        <p role="status">{t('empty')}</p>
+        <EmptyState text={t('empty')} />
       ) : (
         <AccountTable rows={accounts.data} onOpen={canManage ? setDialog : undefined} />
       )}
@@ -104,46 +105,40 @@ function AccountTable(props: {
   const consistent = props.rows.every((row) => row.currentBalance === row.ledgerBalance);
   return (
     <>
-      <div className="overflow-x-auto rounded-lg border bg-card">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left text-muted-foreground">
-              <th className={`${cell} font-medium`}>{t('name')}</th>
-              <th className={`${cell} font-medium`}>{t('type')}</th>
-              <th className={`${cell} font-medium`}>{t('code')}</th>
-              <th className={`${cell} text-right font-medium`}>{t('balance')}</th>
+      <Table label={t('title')}>
+        <thead>
+          <tr className="border-b text-left text-muted-foreground">
+            <th className={`${cell} font-medium`}>{t('name')}</th>
+            <th className={`${cell} font-medium`}>{t('type')}</th>
+            <th className={`${cell} font-medium`}>{t('code')}</th>
+            <th className={`${cell} text-right font-medium`}>{t('balance')}</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {props.rows.map((row) => (
+            <tr key={row.id}>
+              <td className={`${cell} min-w-40`}>
+                {onOpen ? (
+                  <button type="button" className="row-link" onClick={() => onOpen(row)}>
+                    {row.name}
+                  </button>
+                ) : (
+                  <span className="font-medium">{row.name}</span>
+                )}
+                {!row.isActive && (
+                  <span className="ml-2 text-muted-foreground">({t('inactive')})</span>
+                )}
+                {row.bankName && <p className="text-muted-foreground">{row.bankName}</p>}
+              </td>
+              <td className={cell}>{t(row.type)}</td>
+              <td className={`${cell} tabular-nums`}>{row.accountCode}</td>
+              <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
+                {formatMoney(row.currentBalance, row.currency, locale)}
+              </td>
             </tr>
-          </thead>
-          <tbody className="divide-y">
-            {props.rows.map((row) => (
-              <tr key={row.id}>
-                <td className={`${cell} min-w-40`}>
-                  {onOpen ? (
-                    <button
-                      type="button"
-                      className="rounded-sm text-left font-medium break-words underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={() => onOpen(row)}
-                    >
-                      {row.name}
-                    </button>
-                  ) : (
-                    <span className="font-medium">{row.name}</span>
-                  )}
-                  {!row.isActive && (
-                    <span className="ml-2 text-muted-foreground">({t('inactive')})</span>
-                  )}
-                  {row.bankName && <p className="text-muted-foreground">{row.bankName}</p>}
-                </td>
-                <td className={cell}>{t(row.type)}</td>
-                <td className={`${cell} tabular-nums`}>{row.accountCode}</td>
-                <td className={`${cell} text-right whitespace-nowrap tabular-nums`}>
-                  {formatMoney(row.currentBalance, row.currency, locale)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          ))}
+        </tbody>
+      </Table>
       {consistent ? (
         <p className="text-sm text-muted-foreground">{t('reconciled')}</p>
       ) : (

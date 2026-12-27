@@ -18,7 +18,7 @@ export default function SecurityPage() {
     <RequireSession>
       {(me) => (
         <div className="space-y-8">
-          <h1 className="text-2xl font-semibold">{t('title')}</h1>
+          <h1 className="page-title">{t('title')}</h1>
           <Sessions />
           <Mfa me={me} />
         </div>
@@ -43,9 +43,9 @@ function Sessions() {
   if (!sessions.data) return <Loading />;
   return (
     <section className="space-y-3">
-      <h2 className="text-lg font-semibold">{t('sessions')}</h2>
+      <h2 className="section-title">{t('sessions')}</h2>
       <ErrorAlert error={revoke.error} />
-      <ul className="divide-y rounded-lg border bg-card">
+      <ul className="panel divide-y">
         {sessions.data.map((session) => (
           <li key={session.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1 basis-48">
@@ -108,7 +108,7 @@ function Mfa({ me }: { me: Me }) {
   const changeSession = useSessionChange();
   return (
     <section className="max-w-md space-y-4">
-      <h2 className="text-lg font-semibold">{t('mfa')}</h2>
+      <h2 className="section-title">{t('mfa')}</h2>
       <p>{me.mfa.enabled ? t('mfaOn') : t('mfaOff')}</p>
       {me.mfa.enabled ? (
         <SchemaForm
