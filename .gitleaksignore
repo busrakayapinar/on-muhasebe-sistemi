@@ -1,0 +1,3 @@
+# Testlerdeki uydurma Idempotency-Key kimlikleri; gerçek sır değildir. Yalnızca bu iki bulgu muaftır.
+fc52d5158f500226f5d8f39277ef102e9dcf8e2f:apps/api/test/integration/import.test.ts:generic-api-key:172
+fc52d5158f500226f5d8f39277ef102e9dcf8e2f:apps/api/test/integration/operations.test.ts:generic-api-key:223
