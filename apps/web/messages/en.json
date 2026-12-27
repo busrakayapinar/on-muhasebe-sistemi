@@ -341,7 +341,8 @@
     "daily": "Daily work",
     "cards": "Accounts",
     "accounting": "Bookkeeping",
-    "documentFiles": "Document scanning"
+    "documentFiles": "Document scanning",
+    "reports": "Reports"
   },
   "Accounts": {
     "title": "Chart of accounts",
@@ -1022,5 +1023,42 @@
     "saved": "Corrections saved. Nothing has been written to the ledger yet.",
     "approveNote": "Approving creates the expense and its journal entry.",
     "reviewNote": "Your role cannot record documents. Your corrections are kept for an accountant or manager to approve."
+  },
+  "Reports": {
+    "title": "Reports",
+    "description": "Prepared from posted entries. Excel and PDF files are generated in the background.",
+    "type": "Report",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "asOf": "As of",
+    "groupBy": "Columns",
+    "MONTH": "Monthly",
+    "QUARTER": "Quarterly",
+    "YEAR": "Yearly",
+    "INCOME_EXPENSE": "Income and expense",
+    "CASH_FLOW": "Cash flow",
+    "AGING": "Receivables and payables aging",
+    "SPENDING": "Spending analysis",
+    "VAT_PRECHECK": "VAT pre-check",
+    "LEDGER_DRAFT": "Journal preparation draft",
+    "rangeError": "The start date cannot be after the end date.",
+    "tooManyColumns": "This range needs more than 12 columns. Shorten it or switch to quarterly or yearly.",
+    "cutoff": "Data as at {time}",
+    "drafts": "{count, plural, one {# entry is awaiting approval and not included} other {# entries are awaiting approval and not included}}",
+    "empty": "No records in this range.",
+    "truncated": "The screen shows the first 200 rows; the total and the file cover every row.",
+    "files": "Files",
+    "create": "Create {format}",
+    "pdf": "PDF",
+    "xlsx": "Excel",
+    "csv": "CSV",
+    "xml": "XML",
+    "noFiles": "No files yet. Choose a format to save the report above as a file.",
+    "download": "Download",
+    "QUEUED": "Preparing",
+    "READY": "Ready",
+    "FAILED": "Failed",
+    "failed": "The file could not be generated. Create it again.",
+    "tooLarge": "This range is too large for one file. Choose a shorter range."
   }
 }

@@ -341,7 +341,8 @@
     "daily": "Günlük işlemler",
     "cards": "Hesaplar",
     "accounting": "Muhasebe",
-    "documentFiles": "Belge okuma"
+    "documentFiles": "Belge okuma",
+    "reports": "Raporlar"
   },
   "Accounts": {
     "title": "Hesap planı",
@@ -1022,5 +1023,42 @@
     "saved": "Düzeltmeler kaydedildi. Deftere henüz kayıt yazılmadı.",
     "approveNote": "Onayladığınızda gider kaydı ve yevmiye fişi oluşur.",
     "reviewNote": "Rolünüz kesin kayda izin vermiyor. Düzeltmeleriniz saklanır; muhasebeci veya yönetici onaylar."
+  },
+  "Reports": {
+    "title": "Raporlar",
+    "description": "Onaylı fişlerden hazırlanır. Excel ve PDF dosyaları arka planda üretilir.",
+    "type": "Rapor",
+    "dateFrom": "Başlangıç",
+    "dateTo": "Bitiş",
+    "asOf": "Durum tarihi",
+    "groupBy": "Sütunlar",
+    "MONTH": "Aylık",
+    "QUARTER": "Çeyreklik",
+    "YEAR": "Yıllık",
+    "INCOME_EXPENSE": "Gelir-gider tablosu",
+    "CASH_FLOW": "Nakit akış raporu",
+    "AGING": "Alacak ve borç yaşlandırma",
+    "SPENDING": "Harcama analizi",
+    "VAT_PRECHECK": "KDV ön kontrol",
+    "LEDGER_DRAFT": "Yevmiye hazırlık taslağı",
+    "rangeError": "Başlangıç tarihi bitişten sonra olamaz.",
+    "tooManyColumns": "Bu aralık 12 sütundan fazla tutuyor. Aralığı daraltın veya çeyreklik ya da yıllık görünümü seçin.",
+    "cutoff": "Veri anı: {time}",
+    "drafts": "{count, plural, other {# fiş onay bekliyor ve toplamlara dahil değil}}",
+    "empty": "Bu aralıkta kayıt yok.",
+    "truncated": "Ekranda ilk 200 satır gösterilir; toplam ve dosya bütün satırları kapsar.",
+    "files": "Dosyalar",
+    "create": "{format} oluştur",
+    "pdf": "PDF",
+    "xlsx": "Excel",
+    "csv": "CSV",
+    "xml": "XML",
+    "noFiles": "Henüz dosya oluşturulmadı. Yukarıdaki raporu dosya olarak almak için bir biçim seçin.",
+    "download": "İndir",
+    "QUEUED": "Hazırlanıyor",
+    "READY": "Hazır",
+    "FAILED": "Üretilemedi",
+    "failed": "Dosya üretilemedi. Yeniden oluşturun.",
+    "tooLarge": "Bu aralık tek dosya için çok büyük. Daha kısa bir aralık seçin."
   }
 }

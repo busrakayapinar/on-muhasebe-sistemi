@@ -3,6 +3,7 @@ import {
   BookOpenText,
   CalendarClock,
   CalendarRange,
+  ChartColumn,
   FileSpreadsheet,
   Landmark,
   LayoutDashboard,
@@ -28,6 +29,7 @@ interface Item {
     | 'treasury'
     | 'cheques'
     | 'journal'
+    | 'reports'
     | 'accounts'
     | 'rates'
     | 'periods'
@@ -64,6 +66,7 @@ export const COMPANY_NAV: readonly Group[] = [
   {
     key: 'accounting',
     items: [
+      { key: 'reports', path: '/reports', icon: ChartColumn },
       { key: 'journal', path: '/journal', icon: BookOpenText },
       { key: 'accounts', path: '/accounts', icon: ListTree },
       { key: 'rates', path: '/rates', icon: Percent },

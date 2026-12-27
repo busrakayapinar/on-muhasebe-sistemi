@@ -8,6 +8,7 @@ export * from './journal';
 export * from './master-data';
 export * from './money';
 export * from './permissions';
+export * from './report';
 export * from './reporting';
 export * from './schemas';
 export * from './tax';
