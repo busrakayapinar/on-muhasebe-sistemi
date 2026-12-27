@@ -28,6 +28,7 @@ export class AuthGuard implements CanActivate {
     const cookies = request.cookies as Record<string, unknown> | undefined;
     request.auth = await this.sessions.authenticate(cookies?.[SESSION_COOKIE]);
     if (rule.level !== 'session') this.sessions.assertMfa(request.auth);
+    if (rule.level === 'platform') await this.sessions.assertPlatform(request.auth);
     return true;
   }
 }

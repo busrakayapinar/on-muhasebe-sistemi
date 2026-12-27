@@ -14,6 +14,7 @@ import { DatabaseService } from '../../infrastructure/database/database.service'
 import { companies, companyPermissions } from '../../infrastructure/database/schema';
 import { setContext, type Transaction } from '../../infrastructure/database/tenant-context';
 import { AccountService } from '../accounting';
+import { QuotaService } from '../billing';
 
 type CompanyRow = typeof companies.$inferSelect;
 
@@ -52,6 +53,7 @@ export class CompanyService {
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
     private readonly accounts: AccountService,
+    private readonly quota: QuotaService,
   ) {}
 
   /** Sahip tüm şirketleri, diğer üyeler yalnızca atandıklarını görür. */
@@ -83,6 +85,7 @@ export class CompanyService {
   }
 
   async create(tx: Transaction, scope: TenantContext, input: CreateCompanyInput): Promise<Company> {
+    await this.quota.reserve(tx, scope.tenantId, { company: 1 });
     const [row] = await rejectDuplicateTaxNumber(
       tx
         .insert(companies)

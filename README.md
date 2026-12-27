@@ -71,7 +71,9 @@ Web derlenirken `WEB_ORIGIN` gerçek site adresi olmalıdır; açılış sayfas�
 
 Tenant izolasyonu ve kimlik testleri Docker servisleri açıkken `pnpm test:integration` ile çalışır. Bu komut yalnızca ayrı `on_muhasebe_test` veritabanını silip yeniden kurar.
 
-Doğrulanmış bir hesabı platform yöneticisi yapmak için: `pnpm admin:grant <e-posta>`.
+Doğrulanmış bir hesabı platform yöneticisi yapmak için: `pnpm admin:grant <e-posta>`. Panel `/admin` adresindedir.
+
+Yerelde `BILLING_PROVIDER=fake` ile abonelik akışı para hareketi olmadan denenir. Plan fiyatı panelden girilmeden satın alma açılmaz.
 
 Projeyi güncelledikten sonra `.env.example` dosyasındaki yeni satırları `.env` dosyanıza ekleyin.
 

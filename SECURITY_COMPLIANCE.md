@@ -15,7 +15,7 @@
 - [x] Oturum tokenları `HttpOnly`, `Secure`, `SameSite=Lax` cookie içinde taşınıyor.
 - [x] Platform Admin ve Tenant Sahibi rolleri için `TOTP MFA` zorunlu.
 - [x] Login ve parola sıfırlama endpoint'lerinde IP + hesap bazlı Redis rate-limiter aktif.
-- [ ] Destek personeli müşteri verisini varsayılan olarak göremiyor; yalnızca müşterinin onayladığı veya süreli (örn. 2 saatlik) `break-glass` kaydıyla erişebiliyor.
+- [x] Destek personeli müşteri verisini varsayılan olarak göremiyor; yalnızca müşterinin onayladığı, en fazla 2 saatlik `break-glass` kaydıyla erişebiliyor.
 
 ## 3. Finansal Veri Bütünlüğü ve Denetim İzi (Audit Trail)
 - [ ] Tüm parasal alanlar `NUMERIC(19,4)`, döviz kurları `NUMERIC(19,8)`.

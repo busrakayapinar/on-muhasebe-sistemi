@@ -34,6 +34,15 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ ...valid, APP_SECRET_KEY: 'kisa' })).toThrow('APP_SECRET_KEY');
   });
 
+  it("sahte ödeme sağlayıcısı production'da açılmaz; iyzico anahtarsız başlamaz", () => {
+    expect(parseEnv({ ...valid, IYZICO_API_KEY: '' }).BILLING_PROVIDER).toBe('disabled');
+    const fake = { ...valid, NODE_ENV: 'production', BILLING_PROVIDER: 'fake' };
+    expect(() => parseEnv(fake)).toThrow('BILLING_PROVIDER');
+    expect(() => parseEnv({ ...valid, BILLING_PROVIDER: 'iyzico', IYZICO_API_KEY: 'a' })).toThrow(
+      'IYZICO_SECRET_KEY, IYZICO_MERCHANT_ID',
+    );
+  });
+
   it("örnek parolayla production'da başlamaz", () => {
     const env = { ...valid, NODE_ENV: 'production', REDIS_URL: 'redis://:local-only-x@h:6379' };
     expect(() => parseEnv(env)).toThrow('REDIS_URL');

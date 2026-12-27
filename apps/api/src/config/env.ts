@@ -1,4 +1,8 @@
+import { BILLING_PROVIDERS } from '@on-muhasebe/shared';
 import { z } from 'zod';
+
+/** `.env` dosyasında boş bırakılan satır, hiç yazılmamış sayılır. */
+const optional = z.preprocess((value) => value || undefined, z.string().min(1).optional());
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
@@ -40,6 +44,17 @@ const envSchema = z.object({
   // saldırgan sahte IP yazıp giriş deneme sınırını aşar (Next.js başlığı olduğu gibi iletir).
   TRUST_PROXY: z.enum(['true', 'false']).default('false'),
   MAIL_FROM: z.string().min(3),
+  /** `fake` para hareketi yapmaz; yalnızca yerel geliştirme ve testler içindir. */
+  BILLING_PROVIDER: z.enum(BILLING_PROVIDERS).default('disabled'),
+  IYZICO_BASE_URL: z
+    .string()
+    .url()
+    .regex(/^https:\/\/[^/]+$/)
+    .default('https://sandbox-api.iyzipay.com'),
+  IYZICO_API_KEY: optional,
+  IYZICO_SECRET_KEY: optional,
+  /** Webhook imzasına giren üye iş yeri numarası. */
+  IYZICO_MERCHANT_ID: optional,
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -54,7 +69,18 @@ export function parseEnv(source: Record<string, unknown>): Env {
     throw new Error(`Eksik veya geçersiz ortam değişkenleri: ${names.join(', ')}`);
   }
   const env = result.data;
+  if (env.BILLING_PROVIDER === 'iyzico') {
+    const missing = (['IYZICO_API_KEY', 'IYZICO_SECRET_KEY', 'IYZICO_MERCHANT_ID'] as const).filter(
+      (name) => !env[name],
+    );
+    if (missing.length > 0) {
+      throw new Error(`Eksik veya geçersiz ortam değişkenleri: ${missing.join(', ')}`);
+    }
+  }
   if (env.NODE_ENV === 'production') {
+    if (env.BILLING_PROVIDER === 'fake') {
+      throw new Error("Sahte ödeme sağlayıcısı production'da kullanılamaz: BILLING_PROVIDER");
+    }
     const unsafe = (
       ['DATABASE_URL', 'REDIS_URL', 'APP_SECRET_KEY', 'S3_SECRET_ACCESS_KEY'] as const
     ).filter((name) => env[name].includes(LOCAL_SECRET_MARKER));

@@ -78,16 +78,18 @@
 
 | İzin | PlatformAdmin | TenantOwner | CompanyAdmin | Accountant | FinanceStaff | ReadOnlyAuditor |
 |---|---|---|---|---|---|---|
-| Tenant planı ve kullanım görüntüleme (`billing.read`) | ✅ | 👁 | ❌ | ❌ | ❌ | ❌ |
-| Plan değiştirme (`billing.manage`) | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Tenant planı ve kullanım görüntüleme (`billing.read`) | ✅ (Not 4) | 👁 | ❌ | ❌ | ❌ | ❌ |
+| Plan satın alma ve iptal (`billing.manage`) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| Hesabın bütün verisini indirme (`tenant.export`) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Plan kataloğu ve kotalar (`platform.plan.manage`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Break-glass başlatma (`platform.break_glass`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Break-glass erişimi isteme (`platform.break_glass`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Break-glass talebini onaylama/sonlandırma (`break_glass.approve`) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 
 **Notlar**
 1. `CompanyAdmin` yalnızca kendi şirketinde `Accountant`, `FinanceStaff` ve `ReadOnlyAuditor` atayabilir. `CompanyAdmin` atamak `TenantOwner` yetkisidir.
 2. `FinanceStaff` kasa/banka, cari ekstre ve yaşlandırma raporlarını görür; gelir-gider ve KDV ön kontrol raporlarını göremez. Özet ekranında grafik ve harcama dağılımı bu role dönülmez.
 3. Asistan, kullanıcının `report.read` kapsamından fazlasını döndüremez.
+4. `PlatformAdmin` planı ve kullanım sayılarını yalnızca panel listesinde görür; ödeme tutarlarını göremez.
 
 ## 3. Ek Kurallar
 
@@ -102,8 +104,9 @@
 - `period.override` gerekçe ister ve denetim izine yazılır.
 
 ### Break-glass
-- Yalnızca okuma sağlar. Kayıt oluşturma, onay, export ve belge yükleme kapalıdır.
-- Müşteri onayıyla ya da gerekçeli acil kayıtla başlar, en fazla 2 saat sürer.
+- Yalnızca okuma sağlar. Kayıt oluşturma, onay, export, belge yükleme ve asistan kapalıdır.
+- Yalnızca `TenantOwner` talep açıp erişimi onaylarsa başlar, tek şirketi kapsar, en fazla 2 saat sürer. Onaysız yol yoktur (ADR-012).
+- Yönetici rolü `ReadOnlyAuditor` ile `supportCan` listesinin kesişimidir; tablodaki 🔓 işareti bu listeyi aşamaz.
 - Başlangıç, erişilen her kayıt ve bitiş loglanır. `TenantOwner` bilgilendirilir ve oturumu sonlandırabilir.
 - Hukuki dayanağı ve sözleşme metni `[UZMAN ONAYI]` gerektirir.
 

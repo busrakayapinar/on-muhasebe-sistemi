@@ -172,3 +172,45 @@ export async function query<T>(
     await client.end();
   }
 }
+
+/** Tablo sahibi rolüyle, tek transaction içinde; uygulamanın yapamadığı hazırlıklar için. */
+export async function asOwnerRole(
+  context: { user?: string; tenant?: string },
+  statements: [sql: string, params?: unknown[]][],
+): Promise<void> {
+  const client = new PgClient({ connectionString: process.env.MIGRATION_DATABASE_URL });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `SELECT set_config('app.current_user_id', $1, true), set_config('app.current_tenant_id', $2, true)`,
+      [context.user ?? '', context.tenant ?? ''],
+    );
+    for (const [sql, params] of statements) await client.query(sql, params);
+    await client.query('COMMIT');
+  } finally {
+    await client.end();
+  }
+}
+
+/** Paneli açılmış platform yöneticisi. */
+export async function createPlatformAdmin(app: NestExpressApplication): Promise<TestUser> {
+  const user = await createOwner(app);
+  await asOwnerRole({ user: user.id }, [
+    ['UPDATE users SET is_platform_admin = true WHERE id = $1', [user.id]],
+  ]);
+  await openPlatform(user);
+  return user;
+}
+
+export const openPlatform = (user: TestUser, step = currentStep()) =>
+  user.browser
+    .post('/platform/session', { code: totpAt(user.secret, step) })
+    .then(expectStatus(204));
+
+/** Denemesi bitmiş hesap: Starter sınırları (1 şirket, 2 kullanıcı, 50 belge, 1 GB). */
+export const endTrial = (tenant: string) =>
+  query(
+    { tenant },
+    `UPDATE subscriptions SET period_start = now() - interval '31 days', period_end = now() - interval '1 day'`,
+  );

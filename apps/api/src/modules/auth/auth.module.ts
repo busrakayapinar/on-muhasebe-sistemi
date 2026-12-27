@@ -10,6 +10,6 @@ import { SessionService } from './session.service';
 @Module({
   controllers: [AuthController],
   providers: [AuthGuard, AuthMails, AuthService, MfaService, PasswordService, SessionService],
-  exports: [AuthGuard, AuthService, PasswordService],
+  exports: [AuthGuard, AuthService, MfaService, PasswordService, SessionService],
 })
 export class AuthModule {}

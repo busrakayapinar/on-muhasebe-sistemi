@@ -36,6 +36,12 @@ export class RedisService implements OnApplicationShutdown {
     return { count, ttlSeconds };
   }
 
+  /** Sayaçların toplamı; olmayan anahtar sıfırdır. */
+  async sum(keys: string[]): Promise<number> {
+    const values = await this.client.mget(keys);
+    return values.reduce((total, value) => total + Number(value ?? 0), 0);
+  }
+
   /** Önbellek işi durdurmaz: Redis yanıt vermezse değer yok sayılır, çağıran veritabanından okur. */
   async cached(key: string): Promise<string | null> {
     return this.client.get(key).catch(() => null);

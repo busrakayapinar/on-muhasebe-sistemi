@@ -13,6 +13,10 @@ export type TenantRole = (typeof TENANT_ROLES)[number];
 /** Matrisin bu ana kadar uygulanan satırları. Listede olmayan izin yoktur (varsayılan reddet). */
 const PERMISSION_ROLES = {
   'tenant.manage': ['TENANT_OWNER'],
+  'tenant.export': ['TENANT_OWNER'],
+  'billing.read': ['TENANT_OWNER'],
+  'billing.manage': ['TENANT_OWNER'],
+  'break_glass.approve': ['TENANT_OWNER'],
   'company.create': ['TENANT_OWNER'],
   /** Hesap planı, vergi, kur ve cari kartları okumak da bu izindir: matriste herkes görür. */
   'company.read': TENANT_ROLES,
@@ -53,6 +57,18 @@ export type Permission = keyof typeof PERMISSION_ROLES;
 export function hasPermission(role: TenantRole, permission: Permission): boolean {
   return (PERMISSION_ROLES[permission] as readonly TenantRole[]).includes(role);
 }
+
+/**
+ * Onaylı destek erişiminin (break-glass) tamamı: yalnızca okuma. Kayıt, onay, dışa aktarma, yükleme
+ * ve asistan kapalıdır (RBAC_MATRIX Bölüm 3).
+ */
+const SUPPORT_PERMISSIONS: readonly Permission[] = [
+  'company.read',
+  'report.read',
+  'report.performance',
+  'document.read',
+];
+export const supportCan = (permission: Permission) => SUPPORT_PERMISSIONS.includes(permission);
 
 /** RBAC_MATRIX Not 1: CompanyAdmin, CompanyAdmin atayamaz. */
 export function assignableRoles(actor: TenantRole): readonly CompanyRole[] {

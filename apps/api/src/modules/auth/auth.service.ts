@@ -6,6 +6,7 @@ import {
   type Me,
   type RegisterInput,
   type ResetPasswordInput,
+  TRIAL_DAYS,
   type VerifyEmailInput,
 } from '@on-muhasebe/shared';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
@@ -16,6 +17,7 @@ import { AppException, unauthenticated } from '../../common/errors/app.exception
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   roles,
+  subscriptions,
   tenantMemberships,
   tenants,
   users,
@@ -90,6 +92,12 @@ export class AuthService {
     await tx
       .insert(tenants)
       .values({ id: tenantId, name: input.tenantName, slug: createSlug(input.tenantName) });
+    await tx.insert(subscriptions).values({
+      tenantId,
+      planCode: 'PRO',
+      status: 'TRIAL',
+      periodEnd: sql`now() + make_interval(days => ${TRIAL_DAYS}::int)`,
+    });
     await tx.insert(tenantMemberships).values({
       tenantId,
       userId: user.id,
@@ -280,6 +288,7 @@ export class AuthService {
   }
 
   async me(auth: AuthContext): Promise<Me> {
+    const support = await this.sessions.support(auth);
     return this.database.withContext({ userId: auth.userId }, async (tx) => {
       const user = await this.selectUser(tx, eq(users.id, auth.userId));
       if (!user) throw unauthenticated();
@@ -289,8 +298,14 @@ export class AuthService {
       return {
         user: { id: user.id, email: user.email, fullName: user.fullName },
         mfa: { state: auth.mfaState, enabled: auth.mfaEnabled },
-        activeTenantId: active?.id ?? null,
-        tenants: available,
+        // Destek erişimi sürerken yöneticinin kendi hesapları gösterilmez; iki veri karışmaz.
+        activeTenantId: support?.tenantId ?? active?.id ?? null,
+        isPlatformAdmin: complete && auth.isPlatformAdmin,
+        support: support && {
+          companyId: support.companyId,
+          expiresAt: support.expiresAt.toISOString(),
+        },
+        tenants: support ? [] : available,
       };
     });
   }

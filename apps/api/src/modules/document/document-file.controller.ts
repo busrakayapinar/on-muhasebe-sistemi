@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import {
   type ApproveReviewInput,
@@ -19,6 +30,7 @@ import { type CompanyScope, CurrentCompany } from '../../common/access/company-s
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { UuidParamPipe } from '../../common/validation/uuid-param.pipe';
 import { ZodPipe } from '../../common/validation/zod.pipe';
+import { RequireQuota, UsageQuotaGuard } from '../billing';
 import { DocumentFileService } from './document-file.service';
 import { DocumentReviewService } from './document-review.service';
 
@@ -65,6 +77,8 @@ export class DocumentFileController {
   /** Dosyanın doğrudan depoya yükleneceği 5 dakikalık adresi verir. */
   @Post()
   @RequirePermission('document.upload')
+  @RequireQuota('ocr', 'storage')
+  @UseGuards(UsageQuotaGuard)
   @IdempotencyHeader()
   async requestUpload(
     @Req() request: AppRequest,

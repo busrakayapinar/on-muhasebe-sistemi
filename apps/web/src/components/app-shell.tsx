@@ -12,6 +12,7 @@ import { useMe, useSessionChange } from '@/lib/session';
 import { LocaleSwitcher } from './locale-switcher';
 import { LogoMark } from './logo';
 import { SideMenu } from './side-menu';
+import { SupportBanner } from './support-banner';
 import { Button } from './ui/button';
 
 function Brand() {
@@ -80,6 +81,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
           </div>
         </header>
+        {me?.support && <SupportBanner support={me.support} />}
         <main
           id="content"
           tabIndex={-1}

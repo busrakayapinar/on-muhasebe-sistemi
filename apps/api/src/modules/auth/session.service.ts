@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import { isMfaSatisfied, type MfaState } from '@on-muhasebe/shared';
-import { and, desc, eq, gt, isNull, ne } from 'drizzle-orm';
+import { isMfaSatisfied, type MfaState, PLATFORM_IDLE_MINUTES } from '@on-muhasebe/shared';
+import { and, desc, eq, gt, isNotNull, isNull, ne } from 'drizzle-orm';
 import type { CookieOptions, Response } from 'express';
 import type { AuthContext } from '../../common/access/access.decorator';
 import { AuditService } from '../../common/audit/audit.service';
 import { createToken, sha256 } from '../../common/crypto/tokens';
-import { AppException, notFound, unauthenticated } from '../../common/errors/app.exception';
+import {
+  AppException,
+  forbidden,
+  notFound,
+  unauthenticated,
+} from '../../common/errors/app.exception';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
+  breakGlassSessions,
   roles,
   sessions,
   tenantMemberships,
@@ -57,13 +63,20 @@ export class SessionService {
         .where(and(eq(sessions.tokenHash, lookupTokenHash), isLive()));
       if (!session) throw unauthenticated();
       await setContext(tx, { userId: session.userId });
-      const { state, enabled } = await this.mfaState(tx, session.userId, session.mfaVerifiedAt);
+      const { state, enabled, isPlatformAdmin } = await this.mfaState(
+        tx,
+        session.userId,
+        session.mfaVerifiedAt,
+      );
       return {
         sessionId: session.id,
         userId: session.userId,
         activeTenantId: session.activeTenantId,
         mfaState: state,
         mfaEnabled: enabled,
+        isPlatformAdmin,
+        platformSeenAt: session.platformSeenAt,
+        breakGlassId: session.breakGlassId,
       };
     });
   }
@@ -75,8 +88,10 @@ export class SessionService {
       .from(users)
       .where(eq(users.id, userId));
     if (!user) throw unauthenticated();
+    const { isPlatformAdmin } = user;
     if (user.enabled) {
-      return { enabled: true, state: (verifiedAt ? 'VERIFIED' : 'VERIFY_REQUIRED') as MfaState };
+      const state: MfaState = verifiedAt ? 'VERIFIED' : 'VERIFY_REQUIRED';
+      return { enabled: true, isPlatformAdmin, state };
     }
     const owned = await tx
       .select({ id: tenantMemberships.id })
@@ -90,8 +105,9 @@ export class SessionService {
         ),
       )
       .limit(1);
-    const required = user.isPlatformAdmin || owned.length > 0;
-    return { enabled: false, state: (required ? 'SETUP_REQUIRED' : 'NOT_REQUIRED') as MfaState };
+    const required = isPlatformAdmin || owned.length > 0;
+    const state: MfaState = required ? 'SETUP_REQUIRED' : 'NOT_REQUIRED';
+    return { enabled: false, isPlatformAdmin, state };
   }
 
   /** Bağlam: yalnızca kullanıcı. */
@@ -115,13 +131,14 @@ export class SessionService {
     tx: Transaction,
     auth: AuthContext,
     mfaVerifiedAt: Date | null,
+    platformSeenAt: Date | null = null,
   ): Promise<IssuedSession> {
     const { state } = await this.mfaState(tx, auth.userId, mfaVerifiedAt);
     const { token, hash } = createToken();
     const expiresAt = this.expiry(state);
     const updated = await tx
       .update(sessions)
-      .set({ tokenHash: hash, mfaVerifiedAt, expiresAt })
+      .set({ tokenHash: hash, mfaVerifiedAt, platformSeenAt, expiresAt })
       .where(and(eq(sessions.id, auth.sessionId), isLive()))
       .returning({ id: sessions.id });
     if (updated.length === 0) throw unauthenticated();
@@ -156,7 +173,7 @@ export class SessionService {
       if (!allowed.some((tenant) => tenant.id === tenantId)) throw notFound();
       await tx
         .update(sessions)
-        .set({ activeTenantId: tenantId })
+        .set({ activeTenantId: tenantId, breakGlassId: null })
         .where(eq(sessions.id, auth.sessionId));
       await this.audit.record(tx, {
         action: 'auth.tenant_selected',
@@ -214,6 +231,69 @@ export class SessionService {
           keepSessionId ? ne(sessions.id, keepSessionId) : undefined,
         ),
       );
+  }
+
+  /** Panel oturumu: yönetici, ayrıca doğrulanmış ve boşta kalmamış. Her istek süreyi yeniler. */
+  async assertPlatform(auth: AuthContext): Promise<void> {
+    if (!auth.isPlatformAdmin) throw forbidden();
+    if (!this.platformOpen(auth)) {
+      throw new AppException(
+        401,
+        'PLATFORM_LOCKED',
+        'Yönetim paneli kilitli. Doğrulama kodunu girin.',
+      );
+    }
+    await this.touchPlatform(auth);
+  }
+
+  /**
+   * Oturuma bağlı destek erişimi hâlâ geçerliyse kapsamını döner. Onay, süre, sahiplik ve panel
+   * oturumu her istekte veritabanından okunur; biri düşünce erişim o anda biter.
+   */
+  async support(auth: AuthContext) {
+    const { breakGlassId } = auth;
+    if (!breakGlassId || !auth.isPlatformAdmin || !this.platformOpen(auth)) return null;
+    const [row] = await this.database.withContext({ userId: auth.userId, platform: true }, (tx) =>
+      tx
+        .select({
+          id: breakGlassSessions.id,
+          tenantId: breakGlassSessions.tenantId,
+          companyId: breakGlassSessions.companyId,
+          expiresAt: breakGlassSessions.expiresAt,
+        })
+        .from(breakGlassSessions)
+        .innerJoin(tenants, eq(tenants.id, breakGlassSessions.tenantId))
+        .where(
+          and(
+            eq(breakGlassSessions.id, breakGlassId),
+            eq(breakGlassSessions.adminUserId, auth.userId),
+            isNotNull(breakGlassSessions.approvedBy),
+            isNull(breakGlassSessions.endedAt),
+            // Askıdaki hesabın sahibi erişimi sonlandıramaz; destek de sürmez.
+            eq(tenants.status, 'ACTIVE'),
+            gt(breakGlassSessions.expiresAt, new Date()),
+          ),
+        ),
+    );
+    return row?.expiresAt ? { ...row, expiresAt: row.expiresAt } : null;
+  }
+
+  async bindSupport(tx: Transaction, auth: AuthContext, breakGlassId: string | null) {
+    await tx.update(sessions).set({ breakGlassId }).where(eq(sessions.id, auth.sessionId));
+  }
+
+  async touchPlatform(auth: AuthContext): Promise<void> {
+    await this.database.withContext({ userId: auth.userId }, (tx) =>
+      tx
+        .update(sessions)
+        .set({ platformSeenAt: new Date() })
+        .where(and(eq(sessions.id, auth.sessionId), isNotNull(sessions.platformSeenAt))),
+    );
+  }
+
+  private platformOpen({ mfaState, platformSeenAt }: AuthContext): boolean {
+    if (mfaState !== 'VERIFIED' || !platformSeenAt) return false;
+    return Date.now() - platformSeenAt.getTime() < PLATFORM_IDLE_MINUTES * 60 * 1000;
   }
 
   assertMfa(auth: AuthContext): void {

@@ -7,7 +7,7 @@ import type {
   InvitationPreview,
   TenantRole,
 } from '@on-muhasebe/shared';
-import { and, desc, eq, gt, isNull, sql } from 'drizzle-orm';
+import { and, countDistinct, desc, eq, gt, isNull, ne, sql } from 'drizzle-orm';
 import type { TenantContext } from '../../common/access/access.decorator';
 import type { CompanyScope } from '../../common/access/company-scope';
 import { AuditService } from '../../common/audit/audit.service';
@@ -28,6 +28,7 @@ import { setContext, type Transaction } from '../../infrastructure/database/tena
 import { MailService } from '../../infrastructure/mail/mail.service';
 import { RateLimiter } from '../../infrastructure/redis/rate-limiter.service';
 import { AuthService, type Client, PasswordService } from '../auth';
+import { QuotaService } from '../billing';
 import { canAssign } from './member.service';
 
 const TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -60,6 +61,7 @@ export class InvitationService {
     private readonly limiter: RateLimiter,
     private readonly auth: AuthService,
     private readonly passwords: PasswordService,
+    private readonly quota: QuotaService,
     config: ConfigService<Env, true>,
   ) {
     this.origin = config.get('WEB_ORIGIN', { infer: true });
@@ -83,7 +85,8 @@ export class InvitationService {
       max: 30,
       windowSeconds: 60 * 60,
     });
-    await this.assertInvitable(tx, scope, email, role);
+    const isMember = await this.assertInvitable(tx, scope, email, role);
+    if (!isMember) await this.reserveSeat(tx, scope, email);
 
     // Aynı adrese yeni davet, bekleyen eskisinin yerine geçer.
     await tx
@@ -261,6 +264,11 @@ export class InvitationService {
       eq(tenantMemberships.tenantId, tenantId),
       eq(tenantMemberships.userId, userId),
     );
+    const [existing] = await tx
+      .select({ id: tenantMemberships.id })
+      .from(tenantMemberships)
+      .where(member);
+    if (!existing) await this.quota.reserve(tx, tenantId, { user: 1 });
     const ownerRole = sql`(SELECT ${roles.id} FROM ${roles} WHERE ${roles.code} = 'TENANT_OWNER')`;
     await tx
       .insert(tenantMemberships)
@@ -295,12 +303,39 @@ export class InvitationService {
     return { row, user };
   }
 
+  /** Bekleyen davetler de yer tutar; aksi hâlde davetli, kabul ederken sınıra takılırdı. */
+  private async reserveSeat(tx: Transaction, scope: TenantContext, email: string): Promise<void> {
+    const { tenantId, userId } = scope;
+    // Diğer şirketlerin davetleri şirket bağlamında görünmez.
+    await setContext(tx, { userId, tenantId });
+    await this.quota.lock(tx, tenantId);
+    const [pending] = await tx
+      .select({ total: countDistinct(invitations.email) })
+      .from(invitations)
+      .leftJoin(users, eq(users.email, invitations.email))
+      .leftJoin(
+        tenantMemberships,
+        and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.userId, users.id)),
+      )
+      .where(
+        and(
+          eq(invitations.tenantId, tenantId),
+          ne(invitations.email, email),
+          isPending(),
+          isNull(tenantMemberships.id),
+        ),
+      );
+    await this.quota.reserve(tx, tenantId, { user: 1 + (pending?.total ?? 0) });
+    await setContext(tx, scope);
+  }
+
+  /** Kişi hesabın zaten üyesiyse `true`. */
   private async assertInvitable(
     tx: Transaction,
     scope: TenantContext,
     email: string,
     role: TenantRole,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const [member] = await tx
       .select({
         status: tenantMemberships.status,
@@ -319,11 +354,12 @@ export class InvitationService {
         ),
       )
       .where(and(eq(tenantMemberships.tenantId, scope.tenantId), eq(users.email, email)));
-    if (!member) return;
+    if (!member) return false;
     if (member.status !== 'ACTIVE') throw memberDisabled();
     if (member.tenantRole === 'TENANT_OWNER' || (role !== 'TENANT_OWNER' && member.companyRole)) {
       throw new AppException(409, 'ALREADY_MEMBER', 'Bu kişi zaten üye.');
     }
+    return true;
   }
 
   private inScope(scope: TenantContext) {

@@ -1,5 +1,6 @@
 export * from './assistant';
 export * from './auth';
+export * from './billing';
 export * from './document';
 export * from './document-file';
 export * from './enums';
@@ -9,6 +10,7 @@ export * from './journal';
 export * from './master-data';
 export * from './money';
 export * from './permissions';
+export * from './platform';
 export * from './report';
 export * from './reporting';
 export * from './schemas';

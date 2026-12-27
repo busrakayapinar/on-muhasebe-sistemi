@@ -19,4 +19,5 @@ process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
 // Testler her tarayıcıya ayrı IP verebilsin diye.
 process.env.TRUST_PROXY = 'true';
+process.env.BILLING_PROVIDER = 'fake';
 process.env.WEB_ORIGIN = 'http://localhost:3000';

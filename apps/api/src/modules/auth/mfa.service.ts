@@ -7,7 +7,7 @@ import type { AuthContext } from '../../common/access/access.decorator';
 import { AuditService } from '../../common/audit/audit.service';
 import { SecretsService } from '../../common/crypto/secrets.service';
 import { sha256 } from '../../common/crypto/tokens';
-import { AppException, unauthenticated } from '../../common/errors/app.exception';
+import { AppException, forbidden, unauthenticated } from '../../common/errors/app.exception';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { mfaRecoveryCodes, users } from '../../infrastructure/database/schema';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
@@ -104,6 +104,22 @@ export class MfaService {
       }
       await this.record(tx, auth, 'code' in input ? 'mfa.verified' : 'mfa.recovery_code_used');
       return this.sessions.rotate(tx, auth, new Date());
+    });
+    await this.limiter.reset(limit);
+    return session;
+  }
+
+  /** Platform paneli için ikinci doğrulama. Kurtarma kodu burada geçmez. */
+  async openPlatform(auth: AuthContext, code: string): Promise<IssuedSession> {
+    if (!auth.isPlatformAdmin) throw forbidden();
+    const limit = await this.countAttempt(auth);
+    const session = await this.database.withContext({ userId: auth.userId }, async (tx) => {
+      const user = await this.lockUser(tx, auth);
+      if (!user.mfaEnabled) throw invalidCode();
+      await this.acceptTotp(tx, auth, user.mfaSecretEnc, code);
+      await this.record(tx, auth, 'platform.session_opened');
+      const now = new Date();
+      return this.sessions.rotate(tx, auth, now, now);
     });
     await this.limiter.reset(limit);
     return session;

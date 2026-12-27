@@ -1,5 +1,6 @@
 import {
   ACCOUNT_TYPES,
+  BILLING_PROVIDERS,
   CHEQUE_DIRECTIONS,
   CHEQUE_STATUSES,
   CHEQUE_TYPES,
@@ -13,10 +14,13 @@ import {
   FILE_SCAN_STATUSES,
   FISCAL_PERIOD_STATUSES,
   LINE_RATE_SOURCES,
+  PLAN_CODES,
   OCR_STATUSES,
   REPORT_EXPORT_STATUSES,
   REPORT_FORMATS,
   REPORT_TYPES,
+  SUBSCRIPTION_STATUSES,
+  TENANT_EXPORT_STATUSES,
   type ReportQuery,
   type OcrResult,
   type ReviewFields,
@@ -95,7 +99,6 @@ export const tenants = pgTable(
     status: text('status', { enum: ['ACTIVE', 'SUSPENDED'] })
       .notNull()
       .default('ACTIVE'),
-    planId: uuid('plan_id'),
     countryCode: text('country_code').notNull().default('TR'),
     createdAt: createdAt(),
   },
@@ -192,6 +195,10 @@ export const sessions = pgTable(
     tokenHash: text('token_hash').notNull().unique(),
     userAgent: text('user_agent'),
     mfaVerifiedAt: time('mfa_verified_at'),
+    /** Platform panelinin ayrı doğrulamasından sonraki son işlem; 15 dakika sonra geçersizdir. */
+    platformSeenAt: time('platform_seen_at'),
+    /** Yöneticinin açtığı destek erişimi. Tek başına yetki vermez; her istekte yeniden doğrulanır. */
+    breakGlassId: uuid('break_glass_id').references((): AnyPgColumn => breakGlassSessions.id),
     createdAt: createdAt(),
     expiresAt: time('expires_at').notNull(),
     revokedAt: time('revoked_at'),
@@ -1058,6 +1065,238 @@ export const reportSnapshots = pgTable(
     check(
       'report_snapshots_failed',
       sql`(${t.status} = 'FAILED') = (${t.failureCode} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/** Plan kataloğu (ADR-012). Herkes okur, yalnızca platform yöneticisi değiştirir. */
+export const plans = pgTable(
+  'plans',
+  {
+    code: text('code', { enum: PLAN_CODES }).primaryKey(),
+    companyLimit: integer('company_limit').notNull(),
+    userLimit: integer('user_limit').notNull(),
+    monthlyOcrLimit: integer('monthly_ocr_limit').notNull(),
+    storageLimitBytes: bigint('storage_limit_bytes', { mode: 'number' }).notNull(),
+    /** Boşsa plan satın alınamaz. */
+    monthlyPrice: numeric('monthly_price', { precision: 19, scale: 4 }),
+    currency: text('currency')
+      .notNull()
+      .default('TRY')
+      .references(() => currencies.code),
+    /** Ödeme sağlayıcısındaki fiyat planının kodu. */
+    providerPlanRef: text('provider_plan_ref'),
+    version: integer('version').notNull().default(1),
+  },
+  (t) => [
+    check('plans_code', oneOf(t.code, PLAN_CODES)),
+    check(
+      'plans_limits',
+      sql`least(${t.companyLimit}, ${t.userLimit}, ${t.monthlyOcrLimit}, ${t.storageLimitBytes}) > 0`,
+    ),
+    check('plans_price', sql`${t.monthlyPrice} > 0`),
+  ],
+);
+
+/** Sağlayıcıdaki her abonelik denemesi. Webhook tenant'ı yalnızca buradan bulur. */
+export const billingAgreements = pgTable(
+  'billing_agreements',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    provider: text('provider', { enum: BILLING_PROVIDERS }).notNull(),
+    planCode: text('plan_code', { enum: PLAN_CODES })
+      .notNull()
+      .references(() => plans.code),
+    /** Satın alma anındaki fiyat; plan fiyatı sonradan değişse de aynı kalır. */
+    amount: numeric('amount', { precision: 19, scale: 4 }).notNull(),
+    currency: text('currency')
+      .notNull()
+      .references(() => currencies.code),
+    checkoutToken: text('checkout_token'),
+    subscriptionRef: text('subscription_ref'),
+    status: text('status', { enum: ['PENDING', 'ACTIVE', 'CANCELED'] })
+      .notNull()
+      .default('PENDING'),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('billing_agreements_tenant_id').on(t.tenantId, t.id),
+    unique('billing_agreements_ref').on(t.provider, t.subscriptionRef),
+    index('billing_agreements_status').on(t.tenantId, t.status),
+    check('billing_agreements_provider', sql`${t.provider} IN ('fake', 'iyzico')`),
+    check('billing_agreements_status', sql`${t.status} IN ('PENDING', 'ACTIVE', 'CANCELED')`),
+  ],
+);
+
+/** Her tenant'ın tek aboneliği. Satırı aynı zamanda kota sayımının kilididir. */
+export const subscriptions = pgTable(
+  'subscriptions',
+  {
+    tenantId: uuid('tenant_id')
+      .primaryKey()
+      .references(() => tenants.id),
+    planCode: text('plan_code', { enum: PLAN_CODES })
+      .notNull()
+      .references(() => plans.code),
+    status: text('status', { enum: SUBSCRIPTION_STATUSES }).notNull(),
+    periodStart: time('period_start').notNull().defaultNow(),
+    periodEnd: time('period_end').notNull(),
+    agreementId: uuid('agreement_id'),
+  },
+  (t) => [
+    foreignKey({
+      name: 'subscriptions_agreement_fk',
+      columns: [t.tenantId, t.agreementId],
+      foreignColumns: [billingAgreements.tenantId, billingAgreements.id],
+    }),
+    check('subscriptions_status', oneOf(t.status, SUBSCRIPTION_STATUSES)),
+    check('subscriptions_period', sql`${t.periodEnd} > ${t.periodStart}`),
+  ],
+);
+
+/** Aylık kullanım. Toplam depolama bütün ayların toplamıdır; belge silinmediği için azalmaz. */
+export const usageCounters = pgTable(
+  'usage_counters',
+  {
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    /** Ayın ilk günü (Türkiye saati). */
+    month: date('month').notNull(),
+    ocrCount: integer('ocr_count').notNull().default(0),
+    storageBytes: bigint('storage_bytes', { mode: 'number' }).notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ name: 'usage_counters_pk', columns: [t.tenantId, t.month] }),
+    check('usage_counters_values', sql`least(${t.ocrCount}, ${t.storageBytes}) >= 0`),
+  ],
+);
+
+/** İşlenen sağlayıcı bildirimleri. Benzersizlik yalnızca imzalanan alanlara dayanır. */
+export const billingEvents = pgTable(
+  'billing_events',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id').notNull(),
+    agreementId: uuid('agreement_id').notNull(),
+    provider: text('provider', { enum: BILLING_PROVIDERS }).notNull(),
+    type: text('type', { enum: ['PAYMENT_SUCCEEDED', 'PAYMENT_FAILED'] }).notNull(),
+    orderRef: text('order_ref').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('billing_events_once').on(t.provider, t.type, t.orderRef),
+    index('billing_events_date').on(t.tenantId, t.createdAt.desc()),
+    foreignKey({
+      name: 'billing_events_agreement_fk',
+      columns: [t.tenantId, t.agreementId],
+      foreignColumns: [billingAgreements.tenantId, billingAgreements.id],
+    }),
+    check('billing_events_type', sql`${t.type} IN ('PAYMENT_SUCCEEDED', 'PAYMENT_FAILED')`),
+  ],
+);
+
+/** Tahsil edilen dönemler; yalnızca eklenir. Aynı sipariş ikinci kez süre kazandıramaz. */
+export const subscriptionPayments = pgTable(
+  'subscription_payments',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id').notNull(),
+    agreementId: uuid('agreement_id').notNull(),
+    provider: text('provider', { enum: BILLING_PROVIDERS }).notNull(),
+    orderRef: text('order_ref').notNull(),
+    planCode: text('plan_code', { enum: PLAN_CODES }).notNull(),
+    amount: numeric('amount', { precision: 19, scale: 4 }).notNull(),
+    currency: text('currency').notNull(),
+    /** Boşsa ödeme alınmış ama geçerli aboneliğe ait olmadığı için süre verilmemiştir. */
+    periodStart: time('period_start'),
+    periodEnd: time('period_end'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('subscription_payments_order').on(t.provider, t.orderRef),
+    index('subscription_payments_date').on(t.tenantId, t.createdAt.desc()),
+    foreignKey({
+      name: 'subscription_payments_agreement_fk',
+      columns: [t.tenantId, t.agreementId],
+      foreignColumns: [billingAgreements.tenantId, billingAgreements.id],
+    }),
+    check(
+      'subscription_payments_period',
+      sql`num_nonnulls(${t.periodStart}, ${t.periodEnd}) IN (0, 2)`,
+    ),
+  ],
+);
+
+/** Destek talebi ve ona bağlı tek süreli erişim (ADR-012). Durum bu kolonlardan hesaplanır. */
+export const breakGlassSessions = pgTable(
+  'break_glass_sessions',
+  {
+    id: id(),
+    ...companyScope,
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => users.id),
+    reason: text('reason').notNull(),
+    adminUserId: uuid('admin_user_id').references(() => users.id),
+    adminReason: text('admin_reason'),
+    approvedBy: uuid('approved_by').references(() => users.id),
+    approvedAt: time('approved_at'),
+    expiresAt: time('expires_at'),
+    endedAt: time('ended_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('break_glass_sessions_date').on(t.tenantId, t.createdAt.desc()),
+    companyFk('break_glass_sessions_company_fk', t),
+    check(
+      'break_glass_sessions_admin',
+      sql`(${t.adminUserId} IS NULL) = (${t.adminReason} IS NULL)`,
+    ),
+    check(
+      'break_glass_sessions_approval',
+      sql`num_nonnulls(${t.approvedBy}, ${t.approvedAt}, ${t.expiresAt}) IN (0, 3) AND (${t.approvedBy} IS NULL OR ${t.adminUserId} IS NOT NULL)`,
+    ),
+    check('break_glass_sessions_self', sql`${t.approvedBy} <> ${t.adminUserId}`),
+    check(
+      'break_glass_sessions_duration',
+      sql`${t.expiresAt} > ${t.approvedAt} AND ${t.expiresAt} <= ${t.approvedAt} + interval '2 hours'`,
+    ),
+  ],
+);
+
+/** Tenant'ın bütün verisini taşıyan ZIP. Dosya 7 gün sonra silinir, kaydı kalır. */
+export const tenantExports = pgTable(
+  'tenant_exports',
+  {
+    id: id(),
+    tenantId: uuid('tenant_id')
+      .notNull()
+      .references(() => tenants.id),
+    status: text('status', { enum: TENANT_EXPORT_STATUSES }).notNull().default('QUEUED'),
+    fileS3Key: text('file_s3_key'),
+    sizeBytes: bigint('size_bytes', { mode: 'number' }),
+    expiresAt: time('expires_at'),
+    requestedBy: uuid('requested_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('tenant_exports_date').on(t.tenantId, t.createdAt.desc()),
+    uniqueIndex('tenant_exports_single')
+      .on(t.tenantId)
+      .where(sql`${t.status} = 'QUEUED'`),
+    check('tenant_exports_status', oneOf(t.status, TENANT_EXPORT_STATUSES)),
+    check(
+      'tenant_exports_ready',
+      sql`num_nonnulls(${t.fileS3Key}, ${t.sizeBytes}, ${t.expiresAt}) = CASE ${t.status} WHEN 'READY' THEN 3 ELSE 0 END`,
     ),
   ],
 );
