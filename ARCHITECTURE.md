@@ -29,9 +29,12 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
   ├── AuthModule          (Kayıt, Login, TOTP MFA, Oturum İptali)
   ├── TenantModule        (Organizasyon, Çoklu Şirket, Mali Müşavir Geçişi, RBAC)
   ├── AccountingModule    (Hesap Planı, Yevmiye Defteri, Ters Kayıt, Dönem Kilidi)
-  ├── TreasuryModule      (Kasa, Banka, Tahsilat, Ödeme, Çek/Senet, Mutabakat)
+  ├── TreasuryModule      (Kasa, Banka, Tahsilat, Ödeme, Çek/Senet)
+  ├── ReconciliationModule (Banka Ekstresi, Eşleştirme Önerisi, Kurallar)
   ├── CounterpartyModule  (Müşteri/Tedarikçi Kartları, Cari Ekstre, Yaşlandırma)
   ├── DocumentModule      (Private S3 Upload, Hash Mükerrer Kontrolü, İnsan Onayı)
+  ├── InboxModule         (E-Posta ile Belge Toplama, İmzalı Webhook)
+  ├── EInvoiceModule      (Entegratör Arayüzü, Gönderim Kaydı, İmzalı Webhook)
   ├── ReportingModule     (Gelir-Gider, Nakit Akış, KDV Ön Kontrol, Excel/PDF)
   ├── AssistantModule     (İzinli ReportIntent Eşleştirici, STT/TTS Köprüsü)
   └── BillingAdminModule  (billing: Planlar, Kotalar, Webhook · platform: Admin, Break-Glass · tenant-export: Veri Paketi)
@@ -92,6 +95,13 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 - `billing_agreements`, `billing_events`, `subscription_payments`: Sağlayıcı aboneliği, tekil bildirim ve ödeme kayıtları
 - `break_glass_sessions`: `tenant_id, company_id, requested_by, admin_user_id, approved_by, expires_at, ended_at`
 - `tenant_exports`: `tenant_id, status, file_s3_key, expires_at`
+
+### Banka Mutabakatı ve Entegrasyonlar (ADR-013)
+- `bank_statements`, `bank_statement_lines`: Yüklenen ekstre ve hareketleri (Benzersiz: hesap + parmak izi + tekrar sırası; durum `bank_line_states` görünümünden okunur)
+- `bank_matches`: Hareketi yevmiye fişine bağlar (Hareket başına tek kayıt; tutar uyumunu tetikleyici denetler)
+- `bank_rules`, `bank_rule_runs`: Kategori kuralları ve geri alınabilir uygulamaları
+- `inbox_addresses`, `inbox_messages`, `inbox_attachments`: Şirketin imzalı adresi, gelen e-posta ve eklerinin sonucu
+- `einvoice_submissions`, `einvoice_events`: Gönderim kaydı (`id` = ETTN) ve entegratörün tekil bildirimleri
 
 ## 4. Performans ve Ölçekleme Stratejisi
 - **Kompozit İndeksler:** `transaction_date` taşıyan tablolarda `(tenant_id, company_id, transaction_date DESC)`, diğer şirket tablolarında kendi tarih kolonuyla aynı düzen; `status` taşıyan tablolarda `(tenant_id, status)` indeksi zorunludur.

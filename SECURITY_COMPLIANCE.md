@@ -33,4 +33,4 @@
 - [ ] Veri Sorumlusu (müşteri şirket) ve Veri İşleyen (SaaS platformu) rolleri Hizmet ve Veri İşleme Sözleşmesi (DPA) ile tanımlandı.
 - [ ] Aydınlatma metni ve gizlilik politikası sürüm numaralarıyla kullanıcı onay tablosunda saklanıyor.
 - [ ] Bulut sunucu ve veritabanı lokasyonu (Türkiye / AB) KVKK yurt dışı aktarım kurallarına göre belgelendi.
-- [ ] GİB e-Fatura, e-Arşiv ve e-Defter süreçleri için özel entegratör API adaptör sınırları belirlendi; resmî onay alınmadan ürün arayüzünde "Resmî e-Defter / Beyanname Gönderimi" ibaresi kullanılmıyor.
+- [x] GİB e-Fatura, e-Arşiv ve e-Defter süreçleri için özel entegratör API adaptör sınırları belirlendi (ADR-013); resmî onay alınmadan ürün arayüzünde "Resmî e-Defter / Beyanname Gönderimi" ibaresi kullanılmıyor.

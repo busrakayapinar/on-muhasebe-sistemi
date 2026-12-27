@@ -1,16 +1,26 @@
 import {
   accounts,
   auditLogs,
+  bankMatches,
+  bankRuleRuns,
+  bankRules,
+  bankStatementLines,
+  bankStatements,
   breakGlassSessions,
   chequeMovements,
   chequesNotes,
   companyPermissions,
   counterparties,
   documentFiles,
+  einvoiceEvents,
+  einvoiceSubmissions,
   exchangeRates,
   financialDocumentLines,
   financialDocuments,
   fiscalPeriods,
+  inboxAddresses,
+  inboxAttachments,
+  inboxMessages,
   invitations,
   journalEntries,
   journalLines,
@@ -25,7 +35,13 @@ import {
 } from '../../infrastructure/database/schema';
 
 /** Müşterinin işine yaramayan iç alanlar ve erişim sırları pakete girmez. */
-export const HIDDEN_COLUMNS = new Set(['s3_key', 'file_s3_key', 'token_hash', 'ip_hash']);
+export const HIDDEN_COLUMNS = new Set([
+  's3_key',
+  'file_s3_key',
+  'token_hash',
+  'ip_hash',
+  'address_key',
+]);
 
 /** Dosya adı tablo adıdır. Yeni şirket tablosu buraya eklenmezse entegrasyon testi uyarır. */
 export const COMPANY_TABLES = [
@@ -45,6 +61,16 @@ export const COMPANY_TABLES = [
   documentFiles,
   ocrExtractions,
   reportSnapshots,
+  bankStatements,
+  bankStatementLines,
+  bankMatches,
+  bankRules,
+  bankRuleRuns,
+  inboxAddresses,
+  inboxMessages,
+  inboxAttachments,
+  einvoiceSubmissions,
+  einvoiceEvents,
   companyPermissions,
 ] as const;
 

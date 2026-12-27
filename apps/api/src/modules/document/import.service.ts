@@ -20,7 +20,7 @@ import {
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import type { CompanyScope } from '../../common/access/company-scope';
 import { AuditService } from '../../common/audit/audit.service';
-import { sha256 } from '../../common/crypto/tokens';
+import { derivedKey } from '../../common/crypto/tokens';
 import { AppException } from '../../common/errors/app.exception';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
@@ -74,12 +74,6 @@ function group<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
   const result = new Map<string, T[]>();
   for (const item of items) result.set(key(item), [...(result.get(key(item)) ?? []), item]);
   return result;
-}
-
-/** Aynı istek tekrarlansa da satırın fiş kimliği değişmez. */
-function rowKey(key: string, row: number): string {
-  const hash = sha256(`${key}:${row}`);
-  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
 }
 
 /**
@@ -158,7 +152,12 @@ export class ImportService {
       run: async (key: string) => {
         const drafts: Parsed<string>[] = [];
         await this.each(items, async ({ row, input }) => {
-          const { entryId } = await this.documents.createDraft(tx, scope, rowKey(key, row), input);
+          const { entryId } = await this.documents.createDraft(
+            tx,
+            scope,
+            derivedKey(key, row),
+            input,
+          );
           drafts.push({ row, input: entryId });
         });
         // Onay, şirketin fiş sayacını ve kasalarını kilitler. En sona bırakılınca şirketin diğer

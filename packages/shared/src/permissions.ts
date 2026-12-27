@@ -50,6 +50,11 @@ const PERMISSION_ROLES = {
   /** RBAC_MATRIX Not 3: her niyet ayrıca kendi raporunun iznini ister. */
   'assistant.query': TENANT_ROLES,
   'import.run': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
+  /** `journal.post` izni olmayan kullanıcının oluşturduğu fiş taslak kalır. */
+  'reconciliation.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT', 'FINANCE_STAFF'],
+  'bank_rule.manage': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
+  'inbox.manage': ['TENANT_OWNER', 'COMPANY_ADMIN'],
+  'einvoice.send': ['TENANT_OWNER', 'COMPANY_ADMIN', 'ACCOUNTANT'],
 } as const satisfies Record<string, readonly TenantRole[]>;
 
 export type Permission = keyof typeof PERMISSION_ROLES;

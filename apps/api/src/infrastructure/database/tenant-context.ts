@@ -17,6 +17,10 @@ export interface DbContext {
   lookupTokenHash?: string | undefined;
   /** İmzası doğrulanmış ödeme bildirimindeki abonelik kodu; yalnızca o satırı açar. */
   lookupBillingRef?: string | undefined;
+  /** İmzası doğrulanmış gelen e-posta adresinin anahtarı; yalnızca o adresi açar. */
+  lookupInboxKey?: string | undefined;
+  /** İmzası doğrulanmış entegratör bildirimindeki gönderim; yalnızca o satırı açar. */
+  lookupEinvoiceId?: string | undefined;
   /** Platform paneli. Veritabanı ayrıca kullanıcının yönetici olduğunu denetler. */
   platform?: boolean | undefined;
 }
@@ -44,5 +48,7 @@ export async function setContext(tx: Transaction, context: DbContext): Promise<v
     set_config('app.lookup_email', ${context.lookupEmail ?? ''}, true),
     set_config('app.lookup_token_hash', ${context.lookupTokenHash ?? ''}, true),
     set_config('app.lookup_billing_ref', ${context.lookupBillingRef ?? ''}, true),
+    set_config('app.lookup_inbox_key', ${context.lookupInboxKey ?? ''}, true),
+    set_config('app.lookup_einvoice_id', ${uuidOrEmpty(context.lookupEinvoiceId)}, true),
     set_config('app.platform_scope', ${context.platform ? 'on' : ''}, true)`);
 }

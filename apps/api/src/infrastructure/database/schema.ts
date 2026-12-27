@@ -1,5 +1,7 @@
 import {
   ACCOUNT_TYPES,
+  BANK_LINE_STATUSES,
+  BANK_MATCH_KINDS,
   BILLING_PROVIDERS,
   CHEQUE_DIRECTIONS,
   CHEQUE_STATUSES,
@@ -7,18 +9,23 @@ import {
   COUNTERPARTY_TYPES,
   DOCUMENT_DIRECTIONS,
   DOCUMENT_FILE_TYPES,
+  EINVOICE_KINDS,
+  EINVOICE_STATUSES,
   ENTERABLE_DOCUMENT_TYPES,
   ENTRY_SOURCE_TYPES,
   ENTRY_STATUSES,
   EXCHANGE_RATE_SOURCES,
   FILE_SCAN_STATUSES,
   FISCAL_PERIOD_STATUSES,
+  INBOX_ATTACHMENT_STATUSES,
+  INBOX_REJECTIONS,
   LINE_RATE_SOURCES,
   PLAN_CODES,
   OCR_STATUSES,
   REPORT_EXPORT_STATUSES,
   REPORT_FORMATS,
   REPORT_TYPES,
+  STATEMENT_FORMATS,
   SUBSCRIPTION_STATUSES,
   TENANT_EXPORT_STATUSES,
   type ReportQuery,
@@ -1298,5 +1305,349 @@ export const tenantExports = pgTable(
       'tenant_exports_ready',
       sql`num_nonnulls(${t.fileS3Key}, ${t.sizeBytes}, ${t.expiresAt}) = CASE ${t.status} WHEN 'READY' THEN 3 ELSE 0 END`,
     ),
+  ],
+);
+
+// --- Banka mutabakatı (ADR-013) ---
+
+/** İçe aktarılan ekstre. Dosyanın kendisi saklanmaz; hareketleri `bank_statement_lines` tutar. */
+export const bankStatements = pgTable(
+  'bank_statements',
+  {
+    id: id(),
+    ...companyScope,
+    treasuryAccountId: uuid('treasury_account_id').notNull(),
+    format: text('format', { enum: STATEMENT_FORMATS }).notNull(),
+    fileName: text('file_name').notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('bank_statements_company_id').on(t.tenantId, t.companyId, t.id),
+    index('bank_statements_date').on(t.tenantId, t.companyId, t.createdAt.desc()),
+    companyFk('bank_statements_company_fk', t),
+    foreignKey({
+      name: 'bank_statements_treasury_fk',
+      columns: [t.tenantId, t.companyId, t.treasuryAccountId],
+      foreignColumns: [treasuryAccounts.tenantId, treasuryAccounts.companyId, treasuryAccounts.id],
+    }),
+    check('bank_statements_format', oneOf(t.format, STATEMENT_FORMATS)),
+  ],
+);
+
+/** Banka hareketi. Durumu saklanmaz; `bank_line_states` görünümünden okunur. */
+export const bankStatementLines = pgTable(
+  'bank_statement_lines',
+  {
+    id: id(),
+    ...companyScope,
+    statementId: uuid('statement_id').notNull(),
+    treasuryAccountId: uuid('treasury_account_id').notNull(),
+    transactionDate: date('transaction_date').notNull(),
+    /** Artı: giren, eksi: çıkan para; hesabın para biriminde. */
+    amount: amount('amount').notNull(),
+    description: text('description').notNull(),
+    reference: text('reference'),
+    counterIban: text('counter_iban'),
+    /** Tarih, tutar ve metnin özeti; aynı içerikli hareketler dosyadaki sırasıyla ayrılır. */
+    fingerprint: text('fingerprint').notNull(),
+    occurrence: smallint('occurrence').notNull(),
+    ignoredAt: time('ignored_at'),
+  },
+  (t) => [
+    unique('bank_statement_lines_company_id').on(t.tenantId, t.companyId, t.id),
+    unique('bank_statement_lines_once').on(
+      t.tenantId,
+      t.companyId,
+      t.treasuryAccountId,
+      t.fingerprint,
+      t.occurrence,
+    ),
+    index('bank_statement_lines_date').on(
+      t.tenantId,
+      t.companyId,
+      t.transactionDate.desc(),
+      t.id.desc(),
+    ),
+    index('bank_statement_lines_statement').on(t.tenantId, t.companyId, t.statementId),
+    companyFk('bank_statement_lines_company_fk', t),
+    foreignKey({
+      name: 'bank_statement_lines_statement_fk',
+      columns: [t.tenantId, t.companyId, t.statementId],
+      foreignColumns: [bankStatements.tenantId, bankStatements.companyId, bankStatements.id],
+    }),
+    foreignKey({
+      name: 'bank_statement_lines_treasury_fk',
+      columns: [t.tenantId, t.companyId, t.treasuryAccountId],
+      foreignColumns: [treasuryAccounts.tenantId, treasuryAccounts.companyId, treasuryAccounts.id],
+    }),
+    check('bank_statement_lines_amount', sql`${t.amount} <> 0`),
+  ],
+);
+
+/** Açıklamadaki metne göre gelir/gider hesabı öneren kural. Silinmez, kapatılır. */
+export const bankRules = pgTable(
+  'bank_rules',
+  {
+    id: id(),
+    ...companyScope,
+    name: text('name').notNull(),
+    keyword: text('keyword').notNull(),
+    direction: text('direction', { enum: DOCUMENT_DIRECTIONS }).notNull(),
+    accountId: uuid('account_id').notNull(),
+    taxCode: text('tax_code'),
+    vatExemptionReason: text('vat_exemption_reason'),
+    isActive: boolean('is_active').notNull().default(true),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('bank_rules_company_id').on(t.tenantId, t.companyId, t.id),
+    companyFk('bank_rules_company_fk', t),
+    foreignKey({
+      name: 'bank_rules_account_fk',
+      columns: [t.tenantId, t.companyId, t.accountId],
+      foreignColumns: [accounts.tenantId, accounts.companyId, accounts.id],
+    }),
+    check('bank_rules_direction', oneOf(t.direction, DOCUMENT_DIRECTIONS)),
+    check('bank_rules_tax', sql`num_nonnulls(${t.taxCode}, ${t.vatExemptionReason}) = 1`),
+  ],
+);
+
+/** Kuralın toplu uygulanması; oluşturduğu taslaklar birlikte geri alınabilir. */
+export const bankRuleRuns = pgTable(
+  'bank_rule_runs',
+  {
+    id: id(),
+    ...companyScope,
+    ruleId: uuid('rule_id').notNull(),
+    lineCount: integer('line_count').notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    undoneAt: time('undone_at'),
+  },
+  (t) => [
+    unique('bank_rule_runs_company_id').on(t.tenantId, t.companyId, t.id),
+    index('bank_rule_runs_date').on(t.tenantId, t.companyId, t.createdAt.desc()),
+    companyFk('bank_rule_runs_company_fk', t),
+    foreignKey({
+      name: 'bank_rule_runs_rule_fk',
+      columns: [t.tenantId, t.companyId, t.ruleId],
+      foreignColumns: [bankRules.tenantId, bankRules.companyId, bankRules.id],
+    }),
+  ],
+);
+
+/** Hareket ile fişin bağı. Taslak fiş silinince kendiliğinden kalkar ve hareket yeniden açılır. */
+export const bankMatches = pgTable(
+  'bank_matches',
+  {
+    id: id(),
+    ...companyScope,
+    lineId: uuid('line_id').notNull(),
+    treasuryAccountId: uuid('treasury_account_id').notNull(),
+    journalEntryId: uuid('journal_entry_id').notNull(),
+    kind: text('kind', { enum: BANK_MATCH_KINDS }).notNull(),
+    ruleRunId: uuid('rule_run_id'),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('bank_matches_line').on(t.tenantId, t.companyId, t.lineId),
+    // Virman iki bankada birer harekettir; aynı hesapta bir fiş tek harekete bağlanır.
+    unique('bank_matches_entry').on(t.tenantId, t.companyId, t.journalEntryId, t.treasuryAccountId),
+    index('bank_matches_run').on(t.tenantId, t.companyId, t.ruleRunId),
+    companyFk('bank_matches_company_fk', t),
+    foreignKey({
+      name: 'bank_matches_line_fk',
+      columns: [t.tenantId, t.companyId, t.lineId],
+      foreignColumns: [
+        bankStatementLines.tenantId,
+        bankStatementLines.companyId,
+        bankStatementLines.id,
+      ],
+    }),
+    foreignKey({
+      name: 'bank_matches_treasury_fk',
+      columns: [t.tenantId, t.companyId, t.treasuryAccountId],
+      foreignColumns: [treasuryAccounts.tenantId, treasuryAccounts.companyId, treasuryAccounts.id],
+    }),
+    foreignKey({
+      name: 'bank_matches_entry_fk',
+      columns: [t.tenantId, t.companyId, t.journalEntryId],
+      foreignColumns: [journalEntries.tenantId, journalEntries.companyId, journalEntries.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'bank_matches_run_fk',
+      columns: [t.tenantId, t.companyId, t.ruleRunId],
+      foreignColumns: [bankRuleRuns.tenantId, bankRuleRuns.companyId, bankRuleRuns.id],
+    }),
+    check('bank_matches_kind', oneOf(t.kind, BANK_MATCH_KINDS)),
+  ],
+);
+
+/** Hareketin durumu; tanımı 0016 numaralı migration'dadır. */
+export const bankLineStates = pgView('bank_line_states', {
+  lineId: uuid('line_id').notNull(),
+  ...companyScope,
+  status: text('status', { enum: BANK_LINE_STATUSES }).notNull(),
+  /** Yalnızca geçerli eşleşmenin kimliği; fişi ters çevrilen bağ sayılmaz. */
+  matchId: uuid('match_id'),
+}).existing();
+
+// --- E-posta ile belge toplama (ADR-013) ---
+
+/** Şirketin gelen e-posta adresi. Adres anahtar + imzadan yeniden kurulur; yenilenince eskisi kapanır. */
+export const inboxAddresses = pgTable(
+  'inbox_addresses',
+  {
+    id: id(),
+    ...companyScope,
+    addressKey: text('address_key').notNull().unique(),
+    /** Gelen belgelerin yükleyeni olarak bu kullanıcı yazılır. */
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+    revokedAt: time('revoked_at'),
+  },
+  (t) => [
+    unique('inbox_addresses_company_id').on(t.tenantId, t.companyId, t.id),
+    uniqueIndex('inbox_addresses_active')
+      .on(t.tenantId, t.companyId)
+      .where(sql`${t.revokedAt} IS NULL`),
+    companyFk('inbox_addresses_company_fk', t),
+  ],
+);
+
+export const inboxMessages = pgTable(
+  'inbox_messages',
+  {
+    id: id(),
+    ...companyScope,
+    addressId: uuid('address_id').notNull(),
+    /** Sağlayıcının ileti kimliği; yinelenen bildirim ikinci kez işlenmez. */
+    messageRef: text('message_ref').notNull(),
+    sender: text('sender').notNull(),
+    subject: text('subject').notNull(),
+    receivedAt: time('received_at').notNull().defaultNow(),
+  },
+  (t) => [
+    unique('inbox_messages_company_id').on(t.tenantId, t.companyId, t.id),
+    unique('inbox_messages_once').on(t.tenantId, t.companyId, t.messageRef),
+    index('inbox_messages_date').on(t.tenantId, t.companyId, t.receivedAt.desc()),
+    companyFk('inbox_messages_company_fk', t),
+    foreignKey({
+      name: 'inbox_messages_address_fk',
+      columns: [t.tenantId, t.companyId, t.addressId],
+      foreignColumns: [inboxAddresses.tenantId, inboxAddresses.companyId, inboxAddresses.id],
+    }),
+  ],
+);
+
+export const inboxAttachments = pgTable(
+  'inbox_attachments',
+  {
+    id: id(),
+    ...companyScope,
+    messageId: uuid('message_id').notNull(),
+    position: smallint('position').notNull(),
+    fileName: text('file_name').notNull(),
+    status: text('status', { enum: INBOX_ATTACHMENT_STATUSES }).notNull(),
+    reason: text('reason', { enum: INBOX_REJECTIONS }),
+    documentFileId: uuid('document_file_id'),
+  },
+  (t) => [
+    unique('inbox_attachments_position').on(t.tenantId, t.companyId, t.messageId, t.position),
+    companyFk('inbox_attachments_company_fk', t),
+    foreignKey({
+      name: 'inbox_attachments_message_fk',
+      columns: [t.tenantId, t.companyId, t.messageId],
+      foreignColumns: [inboxMessages.tenantId, inboxMessages.companyId, inboxMessages.id],
+    }),
+    foreignKey({
+      name: 'inbox_attachments_file_fk',
+      columns: [t.tenantId, t.companyId, t.documentFileId],
+      foreignColumns: [documentFiles.tenantId, documentFiles.companyId, documentFiles.id],
+    }),
+    check('inbox_attachments_status', oneOf(t.status, INBOX_ATTACHMENT_STATUSES)),
+    check(
+      'inbox_attachments_result',
+      sql`(${t.status} = 'REJECTED') = (${t.reason} IS NOT NULL) AND (${t.status} = 'REJECTED') = (${t.documentFileId} IS NULL)`,
+    ),
+  ],
+);
+
+// --- e-Fatura / e-Arşiv entegratör sınırı (ADR-013) ---
+
+/** Entegratöre verilen belge. Satırın kimliği ETTN'dir: yeniden gönderim ikinci fatura kesmez. */
+export const einvoiceSubmissions = pgTable(
+  'einvoice_submissions',
+  {
+    id: id(),
+    ...companyScope,
+    documentId: uuid('document_id').notNull(),
+    provider: text('provider').notNull(),
+    kind: text('kind', { enum: EINVOICE_KINDS }).notNull(),
+    status: text('status', { enum: EINVOICE_STATUSES }).notNull().default('QUEUED'),
+    failureCode: text('failure_code'),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('einvoice_submissions_company_id').on(t.tenantId, t.companyId, t.id),
+    // Reddedilen belge yeniden gönderilebilir; geçerli gönderim tektir.
+    uniqueIndex('einvoice_submissions_active')
+      .on(t.tenantId, t.companyId, t.documentId)
+      .where(sql`${t.status} <> 'REJECTED'`),
+    index('einvoice_submissions_date').on(t.tenantId, t.companyId, t.createdAt.desc()),
+    index('einvoice_submissions_status').on(t.tenantId, t.status),
+    companyFk('einvoice_submissions_company_fk', t),
+    foreignKey({
+      name: 'einvoice_submissions_document_fk',
+      columns: [t.tenantId, t.companyId, t.documentId],
+      foreignColumns: [
+        financialDocuments.tenantId,
+        financialDocuments.companyId,
+        financialDocuments.id,
+      ],
+    }),
+    check('einvoice_submissions_kind', oneOf(t.kind, EINVOICE_KINDS)),
+    check('einvoice_submissions_status', oneOf(t.status, EINVOICE_STATUSES)),
+  ],
+);
+
+/** Entegratörün işlenen bildirimleri; yalnızca eklenir. */
+export const einvoiceEvents = pgTable(
+  'einvoice_events',
+  {
+    id: id(),
+    ...companyScope,
+    submissionId: uuid('submission_id').notNull(),
+    eventRef: text('event_ref').notNull(),
+    status: text('status', { enum: EINVOICE_STATUSES }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('einvoice_events_once').on(t.tenantId, t.companyId, t.submissionId, t.eventRef),
+    companyFk('einvoice_events_company_fk', t),
+    foreignKey({
+      name: 'einvoice_events_submission_fk',
+      columns: [t.tenantId, t.companyId, t.submissionId],
+      foreignColumns: [
+        einvoiceSubmissions.tenantId,
+        einvoiceSubmissions.companyId,
+        einvoiceSubmissions.id,
+      ],
+    }),
+    check('einvoice_events_status', oneOf(t.status, EINVOICE_STATUSES)),
   ],
 );

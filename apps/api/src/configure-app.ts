@@ -7,10 +7,13 @@ import { MAX_AUDIO_BYTES } from '@on-muhasebe/shared';
 import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env';
 import { MetricsService } from './infrastructure/redis/metrics.service';
+import { INBOX_SIGNATURE_HEADER, MAX_INBOX_BYTES } from './modules/inbox';
 import { ApiExceptionFilter } from './common/errors/api-exception.filter';
 
-const IMPORT_PATH = /^\/api\/v1\/companies\/[^/]+\/imports\/(preview|commit)$/;
-const WEBHOOK_PATH = /^\/api\/v1\/billing\/webhooks\/[^/]+$/;
+const IMPORT_PATH =
+  /^\/api\/v1\/companies\/[^/]+\/(?:imports|bank-statements)\/(?:preview|commit)$/;
+const WEBHOOK_PATH = /^\/api\/v1\/(?:billing|einvoice)\/webhooks\/[^/]+$/;
+const INBOX_PATH = /^\/api\/v1\/inbox\/webhook$/;
 const AUDIO_PATH = /^\/api\/v1\/companies\/[^/]+\/assistant\/transcribe$/;
 
 /** main.ts ve testler aynı ayarları kullansın diye ayrı tutulur. */
@@ -37,6 +40,12 @@ export function configureApp(app: NestExpressApplication, options: { docs: boole
   app.use(WEBHOOK_PATH, (req: Request, res: Response, next: NextFunction) =>
     webhookBody(req, res, next),
   );
+  // Gelen e-posta, ekleriyle birlikte tek gövdedir. İmza başlığı olmayan istek hiç okunmaz.
+  const inboxBody = raw({ type: () => true, limit: MAX_INBOX_BYTES, inflate: false });
+  app.use(INBOX_PATH, (req: Request, res: Response, next: NextFunction) => {
+    if (req.headers[INBOX_SIGNATURE_HEADER]) inboxBody(req, res, next);
+    else next();
+  });
   const metrics = app.get(MetricsService);
   app.use((_req: Request, res: Response, next: NextFunction) => {
     res.once('finish', () => {

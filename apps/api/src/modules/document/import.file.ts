@@ -24,18 +24,33 @@ const tooLarge = () =>
 
 /** Dosya adına değil içeriğe bakılır. İçerik diske, veritabanına veya günlüğe yazılmaz. */
 export async function parseImportFile(content: Buffer): Promise<ParsedFile> {
+  return toParsedFile(await readTable(content, MAX_IMPORT_ROWS), MAX_IMPORT_ROWS);
+}
+
+export interface TableRow {
+  /** Kullanıcının dosyada gördüğü satır numarası. */
+  row: number;
+  cells: string[];
+}
+
+/** Dolu satırlar, dosyadaki numaralarıyla. */
+export async function readTable(content: Buffer, maxRows: number): Promise<TableRow[]> {
   const isZip = content.subarray(0, ZIP_MAGIC.length).equals(ZIP_MAGIC);
-  const table = isZip ? await readXlsx(content) : readCsv(content);
-  const [header, ...body] = table
+  const table = isZip ? await readXlsx(content) : readCsv(content, maxRows);
+  return table
     .map((cells, index) => ({ row: index + 1, cells: cells.map((cell) => cell.trim()) }))
     .filter(({ cells }) => cells.some(Boolean));
+}
+
+/** İlk satır başlıktır. */
+export function toParsedFile([header, ...body]: TableRow[], maxRows: number): ParsedFile {
   if (!header || body.length === 0) {
     throw rejected('EMPTY', 'Dosyada başlık satırı ve en az bir kayıt olmalı.');
   }
-  if (body.length > MAX_IMPORT_ROWS) {
+  if (body.length > maxRows) {
     throw rejected(
       'TOO_MANY_ROWS',
-      `Bir seferde en fazla ${MAX_IMPORT_ROWS} satır aktarılır. Dosyayı bölün.`,
+      `Bir seferde en fazla ${maxRows} satır aktarılır. Dosyayı bölün.`,
     );
   }
   const width = Math.max(header.cells.length, ...body.map(({ cells }) => cells.length));
@@ -56,15 +71,18 @@ export async function parseImportFile(content: Buffer): Promise<ParsedFile> {
   };
 }
 
-function readCsv(content: Buffer): string[][] {
+export function decodeText(content: Buffer): string {
   if (content.includes(0)) throw unreadable();
-  let text: string;
   try {
-    text = new TextDecoder('utf-8', { fatal: true }).decode(content);
+    return new TextDecoder('utf-8', { fatal: true }).decode(content);
   } catch {
     // Türkçe Excel, CSV'yi çoğunlukla bu kodlamayla kaydeder.
-    text = new TextDecoder('windows-1254').decode(content);
+    return new TextDecoder('windows-1254').decode(content);
   }
+}
+
+function readCsv(content: Buffer, maxRows: number): string[][] {
+  const text = decodeText(content);
   const firstLine = text.split(/\r?\n/).find((line) => line.trim()) ?? '';
   const count = (separator: string) => firstLine.split(separator).length;
   const delimiter = [';', '\t', ','].reduce((best, next) =>
@@ -77,7 +95,7 @@ function readCsv(content: Buffer): string[][] {
       delimiter,
       relax_column_count: true,
       skip_empty_lines: false,
-      to: MAX_IMPORT_ROWS * 2,
+      to: maxRows * 2,
     });
   } catch {
     throw unreadable();

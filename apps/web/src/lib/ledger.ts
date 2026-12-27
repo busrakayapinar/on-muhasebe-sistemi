@@ -76,6 +76,9 @@ const LEDGER_KEYS = [
   'statement',
   'due',
   'dashboard',
+  'bank-lines',
+  'bank-statements',
+  'bank-rules',
 ];
 
 /** Fiş, kasa, çek ve cari bakiyesi aynı deftere dayanır; biri değişince hepsi yenilenir. */

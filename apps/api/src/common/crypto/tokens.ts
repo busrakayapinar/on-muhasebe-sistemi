@@ -10,6 +10,12 @@ export function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex');
 }
 
+/** Toplu istekte her kaydın kendi fiş kimliği; aynı istek tekrarlansa da değişmez. */
+export function derivedKey(key: string, part: string | number): string {
+  const hash = sha256(`${key}:${part}`);
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-4${hash.slice(13, 16)}-8${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
+
 /** İmza karşılaştırması; süre, kaç karakterin doğru olduğunu ele vermez. */
 export function sameText(received: unknown, expected: string): boolean {
   if (typeof received !== 'string') return false;

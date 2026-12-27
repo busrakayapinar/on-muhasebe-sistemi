@@ -57,6 +57,7 @@
 | Tahsilat ve ödeme (`treasury.transact`) | 🔓 | ✅ | ✅ | ✅ | 📝 | 👁 |
 | Çek/senet durum değişikliği (`cheque.manage`) | 🔓 | ✅ | ✅ | ✅ | 📝 | 👁 |
 | Banka mutabakatı (`reconciliation.manage`) | 🔓 | ✅ | ✅ | ✅ | 📝 | 👁 |
+| Banka kuralları (`bank_rule.manage`) | 🔓 | ✅ | ✅ | ✅ | 👁 | 👁 |
 | Cari kartlar (`counterparty.manage`) | 🔓 | ✅ | ✅ | ✅ | ✅ | 👁 |
 | Risk limiti (`counterparty.risk_limit`) | 🔓 | ✅ | ✅ | ✅ | 👁 | 👁 |
 
@@ -65,6 +66,8 @@
 | İzin | PlatformAdmin | TenantOwner | CompanyAdmin | Accountant | FinanceStaff | ReadOnlyAuditor |
 |---|---|---|---|---|---|---|
 | Belge yükleme (`document.upload`) | ❌ | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Gelen e-posta adresini oluşturma/yenileme (`inbox.manage`) | ❌ | ✅ | ✅ | ❌ | ❌ | ❌ |
+| e-Fatura/e-Arşiv gönderimi (`einvoice.send`) | 🔓 | ✅ | ✅ | ✅ | 👁 | 👁 |
 | Belge görüntüleme (`document.read`) | 🔓 | ✅ | ✅ | ✅ | ✅ | 👁 |
 | OCR alanlarını düzeltme (`ocr.review`) | ❌ | ✅ | ✅ | ✅ | 📝 | ❌ |
 | OCR taslağını kesin kayda çevirme (`ocr.approve`) | ❌ | ✅ | ✅ | ✅ | ❌ | ❌ |

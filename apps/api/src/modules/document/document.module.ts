@@ -28,5 +28,6 @@ import { PaymentService } from './payment.service';
     OcrResultService,
     PaymentService,
   ],
+  exports: [DocumentFileService, DocumentService, PaymentService],
 })
 export class DocumentModule {}

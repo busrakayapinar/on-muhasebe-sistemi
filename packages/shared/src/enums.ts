@@ -100,3 +100,25 @@ export const OCR_STATUSES = [
   'DISCARDED',
 ] as const;
 export type OcrStatus = (typeof OCR_STATUSES)[number];
+
+export const STATEMENT_FORMATS = ['TABLE', 'MT940'] as const;
+export type StatementFormat = (typeof STATEMENT_FORMATS)[number];
+
+/** OPEN: henüz defterle bağlanmadı, IGNORED: kullanıcı bilerek ayırdı. */
+export const BANK_LINE_STATUSES = ['OPEN', 'MATCHED', 'IGNORED'] as const;
+export type BankLineStatus = (typeof BANK_LINE_STATUSES)[number];
+
+/** ENTRY: önceden girilmiş fiş, PAYMENT: yeni tahsilat/ödeme, RECEIPT: yeni gelir/gider fişi. */
+export const BANK_MATCH_KINDS = ['ENTRY', 'PAYMENT', 'RECEIPT'] as const;
+export type BankMatchKind = (typeof BANK_MATCH_KINDS)[number];
+
+export const INBOX_ATTACHMENT_STATUSES = ['ACCEPTED', 'DUPLICATE', 'REJECTED'] as const;
+export type InboxAttachmentStatus = (typeof INBOX_ATTACHMENT_STATUSES)[number];
+
+export const EINVOICE_PROVIDERS = ['disabled', 'fake'] as const;
+export type EInvoiceProviderName = (typeof EINVOICE_PROVIDERS)[number];
+export const EINVOICE_KINDS = ['EINVOICE', 'EARCHIVE'] as const;
+export type EInvoiceKind = (typeof EINVOICE_KINDS)[number];
+/** QUEUED: entegratöre ulaştığı doğrulanmadı; aynı belge güvenle yeniden gönderilebilir. */
+export const EINVOICE_STATUSES = ['QUEUED', 'SENT', 'ACCEPTED', 'REJECTED'] as const;
+export type EInvoiceStatus = (typeof EINVOICE_STATUSES)[number];

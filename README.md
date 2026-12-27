@@ -75,6 +75,8 @@ Doğrulanmış bir hesabı platform yöneticisi yapmak için: `pnpm admin:grant 
 
 Yerelde `BILLING_PROVIDER=fake` ile abonelik akışı para hareketi olmadan denenir. Plan fiyatı panelden girilmeden satın alma açılmaz.
 
+E-posta ile belge toplama, `INBOX_DOMAIN` ve `INBOX_WEBHOOK_SECRET` birlikte verilince açılır. Posta sağlayıcısının göndereceği imzalı bildirimin biçimi ADR-013'tedir. `EINVOICE_PROVIDER=fake` hiçbir yere belge göndermez.
+
 Projeyi güncelledikten sonra `.env.example` dosyasındaki yeni satırları `.env` dosyanıza ekleyin.
 
 Servisleri durdurmak için `docker compose down` yeterlidir; veriler korunur.

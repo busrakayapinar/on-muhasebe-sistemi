@@ -1,4 +1,4 @@
-import { BILLING_PROVIDERS } from '@on-muhasebe/shared';
+import { BILLING_PROVIDERS, EINVOICE_PROVIDERS } from '@on-muhasebe/shared';
 import { z } from 'zod';
 
 /** `.env` dosyasında boş bırakılan satır, hiç yazılmamış sayılır. */
@@ -55,6 +55,17 @@ const envSchema = z.object({
   IYZICO_SECRET_KEY: optional,
   /** Webhook imzasına giren üye iş yeri numarası. */
   IYZICO_MERCHANT_ID: optional,
+  /** İkisi de boşsa e-posta ile belge toplama kapalıdır. */
+  INBOX_DOMAIN: z.preprocess(
+    (value) => value || undefined,
+    z
+      .string()
+      .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/)
+      .optional(),
+  ),
+  INBOX_WEBHOOK_SECRET: z.preprocess((value) => value || undefined, z.string().min(32).optional()),
+  /** `fake` hiçbir yere belge göndermez; yalnızca yerel geliştirme ve testler içindir. */
+  EINVOICE_PROVIDER: z.enum(EINVOICE_PROVIDERS).default('disabled'),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -77,13 +88,25 @@ export function parseEnv(source: Record<string, unknown>): Env {
       throw new Error(`Eksik veya geçersiz ortam değişkenleri: ${missing.join(', ')}`);
     }
   }
+  if (Boolean(env.INBOX_DOMAIN) !== Boolean(env.INBOX_WEBHOOK_SECRET)) {
+    throw new Error('Birlikte verilmeli: INBOX_DOMAIN, INBOX_WEBHOOK_SECRET');
+  }
   if (env.NODE_ENV === 'production') {
+    if (env.EINVOICE_PROVIDER === 'fake') {
+      throw new Error("Sahte e-Fatura sağlayıcısı production'da kullanılamaz: EINVOICE_PROVIDER");
+    }
     if (env.BILLING_PROVIDER === 'fake') {
       throw new Error("Sahte ödeme sağlayıcısı production'da kullanılamaz: BILLING_PROVIDER");
     }
     const unsafe = (
-      ['DATABASE_URL', 'REDIS_URL', 'APP_SECRET_KEY', 'S3_SECRET_ACCESS_KEY'] as const
-    ).filter((name) => env[name].includes(LOCAL_SECRET_MARKER));
+      [
+        'DATABASE_URL',
+        'REDIS_URL',
+        'APP_SECRET_KEY',
+        'S3_SECRET_ACCESS_KEY',
+        'INBOX_WEBHOOK_SECRET',
+      ] as const
+    ).filter((name) => env[name]?.includes(LOCAL_SECRET_MARKER));
     if (unsafe.length > 0) {
       throw new Error(`Yerel örnek parolalar production'da kullanılamaz: ${unsafe.join(', ')}`);
     }
