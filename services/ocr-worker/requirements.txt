@@ -1,2 +1,9 @@
+boto3==1.45.8
+bullmq==3.8.4
 fastapi==0.168.4
+numpy==2.5.5
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+pypdfium2==5.16.1
+pytesseract==0.3.13
 uvicorn==0.58.0

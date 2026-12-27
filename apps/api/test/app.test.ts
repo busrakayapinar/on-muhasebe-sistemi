@@ -8,6 +8,7 @@ import { Public } from '../src/common/access/access.decorator';
 import { configureApp } from '../src/configure-app';
 import { DatabaseService } from '../src/infrastructure/database/database.service';
 import { RedisService } from '../src/infrastructure/redis/redis.service';
+import { OcrResultConsumer } from '../src/modules/document/ocr-result.consumer';
 
 @Controller('boom')
 class BoomController {
@@ -33,6 +34,10 @@ beforeAll(async () => {
   vi.stubEnv('REDIS_URL', 'redis://localhost:6379');
   vi.stubEnv('WEB_ORIGIN', 'http://localhost:3000');
   vi.stubEnv('APP_SECRET_KEY', 'x'.repeat(32));
+  vi.stubEnv('S3_ENDPOINT', 'http://localhost:8333');
+  vi.stubEnv('S3_BUCKET', 'belgeler');
+  vi.stubEnv('S3_ACCESS_KEY_ID', 'a');
+  vi.stubEnv('S3_SECRET_ACCESS_KEY', 'b');
   vi.stubEnv('SMTP_URL', 'smtp://localhost:1025');
   vi.stubEnv('MAIL_FROM', 'a@example.test');
   // Ayarlar modül yüklenirken doğrulanır; önce ortam hazır olmalı.
@@ -45,6 +50,8 @@ beforeAll(async () => {
     .useValue({ ping: ping.database })
     .overrideProvider(RedisService)
     .useValue({ ping: ping.redis })
+    .overrideProvider(OcrResultConsumer)
+    .useValue({})
     .compile();
   app = module.createNestApplication<NestExpressApplication>();
   configureApp(app, { docs: true });

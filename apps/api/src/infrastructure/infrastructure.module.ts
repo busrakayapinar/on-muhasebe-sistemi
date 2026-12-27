@@ -7,6 +7,7 @@ import { DatabaseService } from './database/database.service';
 import { MailService } from './mail/mail.service';
 import { RateLimiter } from './redis/rate-limiter.service';
 import { RedisService } from './redis/redis.service';
+import { StorageService } from './storage/storage.service';
 
 const services = [
   DatabaseService,
@@ -17,6 +18,7 @@ const services = [
   CursorService,
   AuditService,
   IdempotencyService,
+  StorageService,
 ];
 
 @Global()

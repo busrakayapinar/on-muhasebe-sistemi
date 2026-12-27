@@ -77,7 +77,16 @@ Projeyi güncelledikten sonra `.env.example` dosyasındaki yeni satırları `.en
 
 Servisleri durdurmak için `docker compose down` yeterlidir; veriler korunur.
 
-Belge servisinin testleri:
+Belge okuma servisi (`ocr-worker`) Docker ile birlikte başlar; ilk kurulumda görüntüsü derlenir.
+
+Belge servisinin testleri (Tesseract dahil, Docker ile):
+
+```powershell
+docker build --target test -t ocr-worker-test services/ocr-worker
+docker run --rm ocr-worker-test
+```
+
+Docker'sız çalıştırılırsa Tesseract isteyen testler atlanır:
 
 ```powershell
 python -m venv services/ocr-worker/.venv

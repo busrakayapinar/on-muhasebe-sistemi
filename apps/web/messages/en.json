@@ -178,7 +178,13 @@
     "IMPORT_FILE_INVALID": "The file could not be read.",
     "IMPORT_HAS_ERRORS": "Some rows have errors; nothing was saved.",
     "IMPORT_ROW_FAILED": "A row could not be saved; nothing was saved.",
-    "FILE_TOO_LARGE": "The file cannot be larger than 2 MB."
+    "FILE_TOO_LARGE": "The file is larger than allowed.",
+    "FILE_INVALID": "The file was not accepted. It must be a PDF, JPG, PNG or WEBP.",
+    "UPLOAD_FAILED": "The file could not be uploaded. Try again.",
+    "OCR_STATE_INVALID": "This document cannot be processed right now. Refresh the page.",
+    "DUPLICATE_SUSPECTED": "This document seems to be uploaded or recorded already. Tick the box to save it anyway.",
+    "OCR_TOTAL_MISMATCH": "The calculated total differs from the total on the document. Correct the lines or accept the difference.",
+    "WITHHOLDING_NOT_SUPPORTED": "Documents with VAT withholding cannot be recorded yet."
   },
   "Login": {
     "title": "Sign in",
@@ -334,7 +340,8 @@
     "settings": "Company settings",
     "daily": "Daily work",
     "cards": "Accounts",
-    "accounting": "Bookkeeping"
+    "accounting": "Bookkeeping",
+    "documentFiles": "Document scanning"
   },
   "Accounts": {
     "title": "Chart of accounts",
@@ -935,5 +942,85 @@
       "CURRENCY_MISMATCH": "the account has a different currency",
       "BEFORE_DOCUMENT": "cannot be before the document date"
     }
+  },
+  "DocumentFiles": {
+    "title": "Document scanning",
+    "intro": "Upload expense receipts and invoices. Nothing is written to the ledger until you approve it.",
+    "state": "Status",
+    "states": {
+      "PENDING": "Waiting for approval",
+      "APPROVED": "Recorded",
+      "DISCARDED": "Set aside"
+    },
+    "statuses": {
+      "QUEUED": "Reading",
+      "READY": "Ready to approve",
+      "NEEDS_REVIEW": "Needs checking",
+      "MANUAL": "Enter manually",
+      "APPROVED": "Recorded",
+      "DISCARDED": "Set aside"
+    },
+    "empty": "No documents are waiting. Upload a receipt or invoice.",
+    "noResults": "No documents with this status.",
+    "more": "Show more",
+    "file": "Document",
+    "supplier": "Supplier",
+    "documentDate": "Document date",
+    "total": "Total",
+    "uploadHint": "PDF, JPG, PNG or WEBP. Up to 15 MB and 10 pages per file; up to {count} files at a time. You can drag files here.",
+    "chooseFiles": "Choose files",
+    "uploading": "Uploading ({current}/{total})…",
+    "uploaded": "{count, plural, one {# document uploaded} other {# documents uploaded}}. Reading usually takes less than a minute.",
+    "tooManyFiles": "Choose at most {count} files at a time.",
+    "problems": {
+      "type": "Only PDF, JPG, PNG and WEBP can be uploaded.",
+      "size": "The file cannot be larger than 15 MB.",
+      "empty": "The file is empty."
+    },
+    "back": "Back to documents",
+    "preview": "Original document",
+    "previewError": "The preview could not be opened. Try the “Open original” link.",
+    "page": "Page {number}",
+    "zoom": "{percent}%",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "rotate": "Rotate",
+    "openOriginal": "Open original",
+    "reading": "The document is being read. This page refreshes by itself.",
+    "manual": "The document could not be read. Fill in the fields from the document or read it again.",
+    "approved": "The expense was recorded.",
+    "discarded": "This document was set aside. The file is kept and nothing was written to the ledger.",
+    "openDocument": "Open the expense",
+    "retry": "Read again",
+    "discard": "Set aside",
+    "discardConfirm": "The document leaves the waiting list and can no longer be recorded. The file is not deleted.",
+    "fields": "Document details",
+    "supplierName": "Supplier name",
+    "supplierTaxId": "Supplier tax number",
+    "card": "Supplier account card",
+    "otherSupplier": "The tax number of the selected card differs from the one on the document.",
+    "payableTotal": "Total on the document",
+    "payableTotalHint": "Compared with the total calculated from the lines.",
+    "payableTotalError": "Enter the total on the document.",
+    "withholding": "The document has VAT withholding",
+    "lowConfidence": "Low reading confidence. Compare with the document.",
+    "warnings": {
+      "LOW_CONFIDENCE": "Some fields could not be read clearly. Compare the orange fields with the document.",
+      "TOTAL_MISMATCH": "The subtotal and VAT read from the document do not add up to the total.",
+      "WITHHOLDING": "The document seems to have VAT withholding, which cannot be recorded yet. Untick the box if there is none.",
+      "OWN_DOCUMENT": "The supplier tax number is your own company’s. Enter sales invoices under “Income and expenses”."
+    },
+    "duplicateTitle": "This document seems to be uploaded or recorded already.",
+    "duplicateFile": "Uploaded file: {name} ({date})",
+    "duplicateDocument": "Recorded document: {name} ({date})",
+    "acceptDuplicate": "I checked that it is not a duplicate, save it anyway",
+    "difference": "The document says {printed}; the lines add up to {calculated}.",
+    "acceptDifference": "I have seen the difference, save the calculated amount",
+    "approve": "Approve and save",
+    "approving": "Saving…",
+    "save": "Save corrections",
+    "saved": "Corrections saved. Nothing has been written to the ledger yet.",
+    "approveNote": "Approving creates the expense and its journal entry.",
+    "reviewNote": "Your role cannot record documents. Your corrections are kept for an accountant or manager to approve."
   }
 }

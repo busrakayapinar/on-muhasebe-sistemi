@@ -4,6 +4,8 @@ import {
   type Company,
   type Counterparty,
   COUNTERPARTY_TYPES,
+  counterpartySchema,
+  type CreateCounterpartyInput,
   createCounterpartySchema,
   hasPermission,
   type UpdateCounterpartyInput,
@@ -23,6 +25,9 @@ interface Props {
   company: Company;
   /** Yoksa yeni kart eklenir. */
   card: Counterparty | undefined;
+  /** Yeni kartın hazır alanları (örneğin okunan belgedeki satıcı). */
+  initial?: Partial<CreateCounterpartyInput>;
+  onCreated?: (id: string) => void;
   onClose: () => void;
 }
 
@@ -40,7 +45,7 @@ const toInput = (card: Counterparty): UpdateCounterpartyInput => ({
   version: card.version,
 });
 
-export function CounterpartyDialog({ company, card, onClose }: Props) {
+export function CounterpartyDialog({ company, card, initial, onCreated, onClose }: Props) {
   const t = useTranslations('Counterparties');
   const common = useTranslations('Common');
   const client = useQueryClient();
@@ -82,12 +87,14 @@ export function CounterpartyDialog({ company, card, onClose }: Props) {
             paymentTermDays: 0,
             riskLimit: null,
             tags: [],
+            ...initial,
           }}
           fields={fields}
           submitLabel={t('create')}
           onSubmit={async (values) => {
-            await write('POST', base, values);
+            const created = await write('POST', base, values, counterpartySchema);
             await finish();
+            onCreated?.(created.id);
           }}
         >
           {note}

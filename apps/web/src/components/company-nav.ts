@@ -10,6 +10,7 @@ import {
   type LucideIcon,
   Percent,
   ReceiptText,
+  ScanText,
   ScrollText,
   Settings,
   Users,
@@ -19,6 +20,7 @@ interface Item {
   key:
     | 'dashboard'
     | 'documents'
+    | 'documentFiles'
     | 'payments'
     | 'due'
     | 'import'
@@ -45,6 +47,7 @@ export const COMPANY_NAV: readonly Group[] = [
     key: 'daily',
     items: [
       { key: 'documents', path: '/documents', icon: ReceiptText },
+      { key: 'documentFiles', path: '/document-files', icon: ScanText },
       { key: 'payments', path: '/payments', icon: ArrowLeftRight },
       { key: 'due', path: '/due', icon: CalendarClock },
       { key: 'import', path: '/import', icon: FileSpreadsheet },

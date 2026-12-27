@@ -10,7 +10,7 @@
 | **Faz 4** | `phases/faz-04-hesap-plani-cari-ve-vergi-motoru.md` | Tek Düzen Hesap Planı şablonu, Cari kartlar, KDV/Kur motoru | 1-2 Oturum | `[x]` |
 | **Faz 5** | `phases/faz-05-yevmiye-defteri-ve-kasa-banka.md` | Çift taraflı yevmiye, ters kayıt, dönem kilidi, kasa/banka/çek-senet | 2 Oturum | `[x]` |
 | **Faz 6** | `phases/faz-06-gunluk-operasyon-ve-dashboard-ux.md` | Görsel tasarım yenileme, gelir/gider ekranları, cari ekstre, CSV/Excel import, ana KPI dashboard, açılış sayfası | 2-3 Oturum | `[x]` |
-| **Faz 7** | `phases/faz-07-belge-yonetimi-ve-ai-ocr-pipeline.md` | Private S3, Magic-byte kontrol, Python OCR worker, yan yana onay ekranı | 2 Oturum | `[ ]` |
+| **Faz 7** | `phases/faz-07-belge-yonetimi-ve-ai-ocr-pipeline.md` | Private S3, Magic-byte kontrol, Python OCR worker, yan yana onay ekranı | 2 Oturum | `[x]` |
 | **Faz 8** | `phases/faz-08-finansal-raporlama-ve-disa-aktarma.md` | Gelir-gider, nakit akış, yaşlandırma, KDV ön kontrol, Excel/PDF export | 1-2 Oturum | `[ ]` |
 | **Faz 9** | `phases/faz-09-sesli-ve-yazili-ai-finans-asistani.md` | İzinli ReportIntent kataloğu, güvenli doğal dil sorgusu, STT/TTS | 1-2 Oturum | `[ ]` |
 | **Faz 10** | `phases/faz-10-saas-admin-abonelik-ve-kotalar.md` | Süper admin paneli, break-glass erişim, abonelik planları ve kullanım kotaları | 1-2 Oturum | `[ ]` |

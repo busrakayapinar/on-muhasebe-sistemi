@@ -100,9 +100,14 @@ Tüm hatalar aynı dört alanı taşır:
 | 409 | `LAST_OWNER` | Son `TenantOwner` kaldırılamaz |
 | 409 | `MFA_ALREADY_ENABLED` | MFA zaten açık |
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Aynı anahtarlı istek sürüyor |
+| 409 | `OCR_STATE_INVALID` | Belge okunuyor veya incelemesi tamamlanmış |
+| 409 | `DUPLICATE_SUSPECTED` | Benzer belge var; `acceptDuplicate` ile onaylanmalı |
 | 413 | `FILE_TOO_LARGE` | Belgede 15 MB, toplu aktarmada 2 MB sınırı aşıldı |
 | 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |
 | 422 | `ALLOCATION_EXCEEDS_DOCUMENT`, `ALLOCATION_EXCEEDS_ENTRY` | Eşleştirme, belgenin veya tahsilatın kalanını aşıyor |
+| 422 | `FILE_INVALID` | Yüklenen içerik yok, türüyle uyuşmuyor veya reddedilmiş |
+| 422 | `OCR_TOTAL_MISMATCH` | Hesaplanan toplam belgedekinden farklı; `acceptDifference` ile onaylanmalı |
+| 422 | `WITHHOLDING_NOT_SUPPORTED` | Tevkifatlı belge kaydedilemez |
 | 422 | `EXPORT_TOO_LARGE` | Ekstre aralığı tek dosya için fazla büyük |
 | 422 | `IMPORT_FILE_INVALID`, `IMPORT_HAS_ERRORS`, `IMPORT_ROW_FAILED` | Dosya veya satır hatalı; hiçbir kayıt yazılmaz. `details[].field` satırı `rows.N` olarak verir |
 | 422 | `PERIOD_CLOSED` | Dönem kayda kapalı |
@@ -189,7 +194,7 @@ Taslak ve ana veri yanıtları `version` (tamsayı) taşır. `PATCH` isteği oku
 - Oturum `HttpOnly`, `Secure`, `SameSite=Lax` cookie ile taşınır. Durum değiştiren isteklerde `Origin` başlığı izinli listeyle karşılaştırılır (CSRF).
 - CORS'ta `*` kullanılmaz.
 - Finansal yanıtlar `Cache-Control: no-store` döner.
-- Belge yükleme: API imzalı URL verir → istemci dosyayı private bucket'a yükler → istemci tamamlandı bildirir → sunucu boyut, magic-byte ve hash kontrolünü kendisi yapar. İmzalı URL 5 dakika geçerlidir.
+- Belge yükleme: API imzalı URL verir → istemci dosyayı private bucket'a yükler → istemci tamamlandı bildirir → sunucu boyut, magic-byte ve hash kontrolünü kendisi yapar. İmzalı URL 5 dakika geçerlidir. OCR'da ayrı iş kaydı yoktur: `202` yanıtı belge `id` değerini döner, durum `GET /document-files/{id}` ile izlenir (ADR-009).
 - Uzun işler `202` ve `{ "jobId": "..." }` döner. Durum `GET /api/v1/companies/{companyId}/jobs/{jobId}` ile izlenir: `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`.
 
 ## 8. Yeni Uç Kontrol Listesi

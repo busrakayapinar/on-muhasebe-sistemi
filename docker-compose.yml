@@ -53,6 +53,8 @@ services:
       - -s3
       - -s3.port.iceberg=0
       - -s3.port.lance=0
+      # Belgeler tarayıcıdan doğrudan yüklenir; yalnızca kendi web adresimize izin verilir.
+      - -s3.allowedOrigins=${WEB_ORIGIN:?.env dosyasi eksik}
     environment:
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?.env dosyasi eksik}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?.env dosyasi eksik}
@@ -66,6 +68,38 @@ services:
       test: ['CMD', 'sh', '/ensure-bucket.sh']
       interval: 5s
       timeout: 15s
+      retries: 20
+
+  # Belge okuma. Veritabanına bağlanmaz; işi kuyruktan alır, sonucu kuyruğa bırakır (ADR-009).
+  ocr-worker:
+    build:
+      context: ./services/ocr-worker
+      target: runtime
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD:?.env dosyasi eksik}@redis:6379
+      S3_ENDPOINT: http://s3:8333
+      S3_BUCKET: ${S3_BUCKET:?.env dosyasi eksik}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?.env dosyasi eksik}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?.env dosyasi eksik}
+    depends_on:
+      redis: { condition: service_healthy }
+      s3: { condition: service_healthy }
+    restart: on-failure
+    # Bozuk veya kötü niyetli belge yalnızca bu yalıtılmış sürece zarar verebilir.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 1g
+    pids_limit: 128
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)
+      interval: 5s
+      timeout: 4s
       retries: 20
 
   # Sahte posta kutusu: e-postalar dışarı çıkmaz, http://localhost:8025 adresinde görünür.

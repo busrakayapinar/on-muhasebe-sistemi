@@ -5,13 +5,19 @@ import {
   CHEQUE_TYPES,
   COUNTERPARTY_TYPES,
   DOCUMENT_DIRECTIONS,
+  DOCUMENT_FILE_TYPES,
   ENTERABLE_DOCUMENT_TYPES,
   ENTRY_SOURCE_TYPES,
   ENTRY_STATUSES,
   EXCHANGE_RATE_SOURCES,
+  FILE_SCAN_STATUSES,
   FISCAL_PERIOD_STATUSES,
   LINE_RATE_SOURCES,
+  OCR_STATUSES,
+  type OcrResult,
+  type ReviewFields,
   TREASURY_ACCOUNT_TYPES,
+  type FieldChange,
 } from '@on-muhasebe/shared';
 import { sql } from 'drizzle-orm';
 import {
@@ -906,3 +912,111 @@ export const documentStates = pgView('document_states', {
   status: text('status', { enum: ['DRAFT', 'POSTED', 'REVERSED'] }).notNull(),
   openAmount: amount('open_amount').notNull(),
 }).existing();
+
+/** Yüklenen belge dosyası. İçerik denetlenmeden (`VERIFIED`) hiçbir yerde kullanılmaz (ADR-009). */
+export const documentFiles = pgTable(
+  'document_files',
+  {
+    id: id(),
+    ...companyScope,
+    /** Denetim geçince sunucunun taşıdığı kalıcı yol. */
+    s3Key: text('s3_key'),
+    originalName: text('original_name').notNull(),
+    mimeType: text('mime_type', { enum: DOCUMENT_FILE_TYPES }).notNull(),
+    sizeBytes: integer('size_bytes').notNull(),
+    sha256Hash: text('sha256_hash'),
+    scanStatus: text('scan_status', { enum: FILE_SCAN_STATUSES }).notNull().default('PENDING'),
+    uploadedBy: uuid('uploaded_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('document_files_company_id').on(t.tenantId, t.companyId, t.id),
+    index('document_files_hash').on(t.tenantId, t.companyId, t.sha256Hash),
+    companyFk('document_files_company_fk', t),
+    check('document_files_type', oneOf(t.mimeType, DOCUMENT_FILE_TYPES)),
+    check('document_files_scan', oneOf(t.scanStatus, FILE_SCAN_STATUSES)),
+    check('document_files_size', sql`${t.sizeBytes} BETWEEN 1 AND 15728640`),
+    check(
+      'document_files_verified',
+      sql`${t.scanStatus} <> 'VERIFIED' OR (${t.s3Key} IS NOT NULL AND ${t.sha256Hash} IS NOT NULL)`,
+    ),
+  ],
+);
+
+export interface OcrSuggestion {
+  fields: ReviewFields;
+  confidences: Record<string, number>;
+}
+export interface OcrCorrection {
+  at: string;
+  by: string;
+  changes: FieldChange[];
+}
+
+/** Belgenin okunması ve incelenmesi. Deftere yalnızca kullanıcı onayı yazar. */
+export const ocrExtractions = pgTable(
+  'ocr_extractions',
+  {
+    id: id(),
+    ...companyScope,
+    documentFileId: uuid('document_file_id').notNull(),
+    status: text('status', { enum: OCR_STATUSES }).notNull(),
+    /** Yeniden okuma isteğinde artar; eski denemenin geç gelen sonucu yok sayılır. */
+    attempt: integer('attempt').notNull().default(1),
+    queuedAt: time('queued_at').notNull().defaultNow(),
+    failureCode: text('failure_code'),
+    /** Worker'ın sonucu ve ondan çıkan öneri; bir kez yazılır, değişmez. */
+    rawJson: jsonb('raw_json').$type<OcrResult>(),
+    suggestedJson: jsonb('suggested_json').$type<OcrSuggestion>(),
+    /** Kullanıcının üzerinde çalıştığı güncel alanlar. */
+    normalizedFieldsJson: jsonb('normalized_fields_json').$type<ReviewFields>().notNull(),
+    /** Yalnızca eklenir: kim, ne zaman, hangi alanı neyden neye değiştirdi. */
+    correctionsJson: jsonb('corrections_json').$type<OcrCorrection[]>().notNull().default([]),
+    overallConfidence: numeric('overall_confidence', { precision: 5, scale: 4 }),
+    /** Onaylanırken kullanıcının kabul ettiği mükerrer uyarısının belgesi. */
+    duplicateOfDocumentId: uuid('duplicate_of_document_id'),
+    financialDocumentId: uuid('financial_document_id'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id),
+    reviewedAt: time('reviewed_at'),
+    version: integer('version').notNull().default(1),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    unique('ocr_extractions_file').on(t.tenantId, t.companyId, t.documentFileId),
+    unique('ocr_extractions_document').on(t.tenantId, t.companyId, t.financialDocumentId),
+    index('ocr_extractions_date').on(t.tenantId, t.companyId, t.createdAt.desc(), t.id.desc()),
+    index('ocr_extractions_status').on(t.tenantId, t.status),
+    companyFk('ocr_extractions_company_fk', t),
+    foreignKey({
+      name: 'ocr_extractions_file_fk',
+      columns: [t.tenantId, t.companyId, t.documentFileId],
+      foreignColumns: [documentFiles.tenantId, documentFiles.companyId, documentFiles.id],
+    }),
+    foreignKey({
+      name: 'ocr_extractions_document_fk',
+      columns: [t.tenantId, t.companyId, t.financialDocumentId],
+      foreignColumns: [
+        financialDocuments.tenantId,
+        financialDocuments.companyId,
+        financialDocuments.id,
+      ],
+    }),
+    foreignKey({
+      name: 'ocr_extractions_duplicate_fk',
+      columns: [t.tenantId, t.companyId, t.duplicateOfDocumentId],
+      foreignColumns: [
+        financialDocuments.tenantId,
+        financialDocuments.companyId,
+        financialDocuments.id,
+      ],
+    }),
+    check('ocr_extractions_status', oneOf(t.status, OCR_STATUSES)),
+    // İnsan onayı olmadan kesin kayda bağlanamaz.
+    check(
+      'ocr_extractions_approved',
+      sql`(${t.status} = 'APPROVED') = (${t.financialDocumentId} IS NOT NULL) AND (${t.status} <> 'APPROVED' OR ${t.reviewedBy} IS NOT NULL)`,
+    ),
+  ],
+);

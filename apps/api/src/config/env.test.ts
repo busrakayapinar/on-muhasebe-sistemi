@@ -7,6 +7,10 @@ const valid = {
   REDIS_URL: 'redis://localhost:6379',
   WEB_ORIGIN: 'https://app.example.test',
   APP_SECRET_KEY: 'x'.repeat(32),
+  S3_ENDPOINT: 'http://localhost:8333',
+  S3_BUCKET: 'belgeler',
+  S3_ACCESS_KEY_ID: 'a',
+  S3_SECRET_ACCESS_KEY: 'b',
   SMTP_URL: 'smtp://localhost:1025',
   MAIL_FROM: 'a@example.test',
 };
