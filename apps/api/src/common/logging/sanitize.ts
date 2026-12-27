@@ -26,12 +26,17 @@ function normalizeKey(key: string): string {
   return key.replace(/[^a-z0-9]/gi, '').toLowerCase();
 }
 
+const UUID_OR_ID_NUMBER = /[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|(?<!\d)\d{10,11}(?!\d)/gi;
+
 /** Serbest metindeki TCKN (11), VKN (10), IBAN ve URL parolasını gizler. */
 export function sanitizeText(text: string): string {
-  return text
-    .replace(/\bTR\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/gi, MASK)
-    .replace(/(:\/\/[^\s:/@]*:)[^\s@]+@/g, `$1${MASK}@`)
-    .replace(/(?<!\d)\d{10,11}(?!\d)/g, MASK);
+  return (
+    text
+      .replace(/\bTR\d{2}(?:\s?\d{4}){5}\s?\d{2}\b/gi, MASK)
+      .replace(/(:\/\/[^\s:/@]*:)[^\s@]+@/g, `$1${MASK}@`)
+      // Kayıt kimliğinin (UUID) içindeki rakam dizisi kimlik numarası değildir.
+      .replace(UUID_OR_ID_NUMBER, (match) => (match.length === 36 ? match : MASK))
+  );
 }
 
 function describeError(error: Error, depth: number): Record<string, unknown> {

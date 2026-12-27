@@ -10,6 +10,7 @@ import { DatabaseService } from '../src/infrastructure/database/database.service
 import { RedisService } from '../src/infrastructure/redis/redis.service';
 import { OcrResultConsumer } from '../src/modules/document/ocr-result.consumer';
 import { ReportExportConsumer } from '../src/modules/reporting/reports/report-export.consumer';
+import { TenantExportConsumer } from '../src/modules/tenant-export/tenant-export.consumer';
 
 @Controller('boom')
 class BoomController {
@@ -54,6 +55,8 @@ beforeAll(async () => {
     .overrideProvider(OcrResultConsumer)
     .useValue({})
     .overrideProvider(ReportExportConsumer)
+    .useValue({})
+    .overrideProvider(TenantExportConsumer)
     .useValue({})
     .compile();
   app = module.createNestApplication<NestExpressApplication>();

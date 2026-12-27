@@ -18,6 +18,7 @@ import { documentFiles, ocrExtractions } from '../../infrastructure/database/sch
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import { RateLimiter } from '../../infrastructure/redis/rate-limiter.service';
 import { StorageService } from '../../infrastructure/storage/storage.service';
+import { QuotaService } from '../billing';
 import { detectFileType } from './file-type';
 import { OcrQueue } from './ocr.queue';
 import { displayStatus } from './ocr.status';
@@ -51,6 +52,7 @@ export class DocumentFileService {
     private readonly storage: StorageService,
     private readonly limiter: RateLimiter,
     private readonly queue: OcrQueue,
+    private readonly quota: QuotaService,
   ) {}
 
   async assertAllowed(scope: CompanyScope, { sizeBytes }: RequestUploadInput): Promise<void> {
@@ -142,11 +144,12 @@ export class DocumentFileService {
       .update(documentFiles)
       .set({ s3Key, sha256Hash: sha256, scanStatus: 'VERIFIED' })
       .where(this.pending(scope, id))
-      .returning({ id: documentFiles.id });
+      .returning({ id: documentFiles.id, sizeBytes: documentFiles.sizeBytes });
     if (!file) {
       this.audit.markHandled();
       return { extractionId: null };
     }
+    await this.quota.consumeDocument(tx, scope.tenantId, file.sizeBytes);
     const [row] = await tx
       .insert(ocrExtractions)
       .values({

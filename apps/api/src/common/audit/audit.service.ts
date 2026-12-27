@@ -18,6 +18,8 @@ export interface AuditEntry {
   companyId?: string | undefined;
   before?: Record<string, unknown>;
   after?: Record<string, unknown>;
+  /** Yalnızca guard'lar verir; diğer kayıtlarda interceptor'dan gelir. */
+  ipHash?: string;
 }
 
 export const auditStorage = new AsyncLocalStorage<AuditStore>();
@@ -36,7 +38,7 @@ export class AuditService {
       companyId: entry.companyId,
       beforeJson: sanitize(entry.before),
       afterJson: sanitize(entry.after),
-      ipHash: store?.ipHash,
+      ipHash: entry.ipHash ?? store?.ipHash,
     });
     this.markHandled();
   }

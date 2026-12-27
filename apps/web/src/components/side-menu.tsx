@@ -2,12 +2,21 @@
 
 import { hasPermission, type Me } from '@on-muhasebe/shared';
 import { useMutation } from '@tanstack/react-query';
-import { Building2, LogOut, type LucideIcon, ShieldCheck, UserCog } from 'lucide-react';
+import {
+  Building2,
+  CreditCard,
+  LifeBuoy,
+  LogOut,
+  type LucideIcon,
+  ServerCog,
+  ShieldCheck,
+  UserCog,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useParams } from 'next/navigation';
 import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { write } from '@/lib/api';
-import { useCompanies, useSessionChange } from '@/lib/session';
+import { isTenantOwner, useCompanies, useSessionChange } from '@/lib/session';
 import { cn } from '@/lib/utils';
 import { COMPANY_NAV, isCurrent } from './company-nav';
 import { LocaleSwitcher } from './locale-switcher';
@@ -50,12 +59,18 @@ export function SideMenu({ me, onNavigate }: { me: Me; onNavigate?: () => void }
     mutationFn: () => write('POST', '/auth/logout'),
     onSuccess: () => changeSession('/login'),
   });
-  const isOwner = me.tenants.some(({ id, isOwner }) => id === me.activeTenantId && isOwner);
   const company = companies?.find(({ id }) => id === companyId);
   const base = `/companies/${companyId}`;
   const account = [
     { href: '/companies', label: t('companies'), icon: Building2 },
-    ...(isOwner ? [{ href: '/team', label: t('team'), icon: UserCog }] : []),
+    ...(isTenantOwner(me)
+      ? [
+          { href: '/team', label: t('team'), icon: UserCog },
+          { href: '/billing', label: t('billing'), icon: CreditCard },
+          { href: '/support', label: t('support'), icon: LifeBuoy },
+        ]
+      : []),
+    ...(me.isPlatformAdmin ? [{ href: '/admin', label: t('admin'), icon: ServerCog }] : []),
     { href: '/security', label: t('security'), icon: ShieldCheck },
   ];
 

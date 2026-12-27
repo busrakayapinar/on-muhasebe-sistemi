@@ -92,6 +92,20 @@
       "when": 1798385938103,
       "tag": "0012_rapor_kurallari_ve_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1798390000717,
+      "tag": "0013_abonelik_ve_destek",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1798390002459,
+      "tag": "0014_abonelik_kurallari_ve_rls",
+      "breakpoints": true
     }
   ]
 }

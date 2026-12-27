@@ -98,6 +98,9 @@ export const meSchema = z
     user: z.object({ id: uuidSchema, email: z.string(), fullName: z.string() }).strict(),
     mfa: z.object({ state: z.enum(MFA_STATES), enabled: z.boolean() }).strict(),
     activeTenantId: uuidSchema.nullable(),
+    isPlatformAdmin: z.boolean(),
+    /** Süren, müşteri onaylı destek erişimi (salt okunur). */
+    support: z.object({ companyId: uuidSchema, expiresAt: timestampSchema }).strict().nullable(),
     /** MFA adımı tamamlanmadan boş döner. */
     tenants: z.array(z.object({ id: uuidSchema, name: z.string(), isOwner: z.boolean() }).strict()),
   })

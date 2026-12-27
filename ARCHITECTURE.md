@@ -34,7 +34,7 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
   ├── DocumentModule      (Private S3 Upload, Hash Mükerrer Kontrolü, İnsan Onayı)
   ├── ReportingModule     (Gelir-Gider, Nakit Akış, KDV Ön Kontrol, Excel/PDF)
   ├── AssistantModule     (İzinli ReportIntent Eşleştirici, STT/TTS Köprüsü)
-  └── BillingAdminModule  (SaaS Planları, Kotalar, Webhook, Break-Glass Admin)
+  └── BillingAdminModule  (billing: Planlar, Kotalar, Webhook · platform: Admin, Break-Glass · tenant-export: Veri Paketi)
               │                         │
               ▼                         ▼
     [ PostgreSQL 17 ]           [ Redis + BullMQ ]
@@ -50,7 +50,7 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 
 ### Kimlik ve Çok Kiracılı Yapı (Multi-Tenant)
 - `users`: `id, email, password_hash, full_name, email_verified_at, mfa_secret_enc, mfa_enabled, mfa_last_step, is_platform_admin, created_at`
-- `tenants`: `id, name, slug, status, plan_id, country_code, created_at` (Muhasebe ofisi veya ana şirket grubu)
+- `tenants`: `id, name, slug, status, country_code, created_at` (Muhasebe ofisi veya ana şirket grubu)
 - `tenant_memberships`: `id, tenant_id, user_id, role_id, status`
 - `roles`: `id, code, name, scope (TENANT|COMPANY)` (Sabit sistem rolleri. Yalnızca şirket rolü olan üyede `tenant_memberships.role_id` boş olabilir)
 - `sessions`: `id, user_id, active_tenant_id, token_hash, user_agent, mfa_verified_at, created_at, expires_at, revoked_at`
@@ -86,7 +86,12 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 - `document_files`: `id, tenant_id, company_id, s3_key, original_name, mime_type, size_bytes, sha256_hash, scan_status, uploaded_by, created_at` (Denetlenen dosya değiştirilemez; bkz. ADR-009)
 - `ocr_extractions`: `id, tenant_id, company_id, document_file_id, status, attempt, queued_at, failure_code, raw_json, suggested_json, normalized_fields_json, corrections_json, overall_confidence, duplicate_of_document_id, financial_document_id, reviewed_by, reviewed_at, version`
 - `report_snapshots`: `id, tenant_id, company_id, report_type, format, filters_json, status (QUEUED|READY|FAILED), failure_code, data_cutoff_at, file_s3_key, sha256_hash, generated_by, created_at` (Sonuçlanan kayıt değiştirilemez; bkz. ADR-010)
-- `subscriptions` & `usage_counters`: `tenant_id, plan_code, period_start, period_end, ocr_count, user_count, company_count, storage_bytes`
+- `plans`: `code, company_limit, user_limit, monthly_ocr_limit, storage_limit_bytes, monthly_price, provider_plan_ref`
+- `subscriptions`: `tenant_id, plan_code, status, period_start, period_end, agreement_id` (Hesap başına tek satır; kota kilidi)
+- `usage_counters`: `tenant_id, month, ocr_count, storage_bytes` (Şirket ve kullanıcı sayısı doğrudan tablolarından sayılır)
+- `billing_agreements`, `billing_events`, `subscription_payments`: Sağlayıcı aboneliği, tekil bildirim ve ödeme kayıtları
+- `break_glass_sessions`: `tenant_id, company_id, requested_by, admin_user_id, approved_by, expires_at, ended_at`
+- `tenant_exports`: `tenant_id, status, file_s3_key, expires_at`
 
 ## 4. Performans ve Ölçekleme Stratejisi
 - **Kompozit İndeksler:** `transaction_date` taşıyan tablolarda `(tenant_id, company_id, transaction_date DESC)`, diğer şirket tablolarında kendi tarih kolonuyla aynı düzen; `status` taşıyan tablolarda `(tenant_id, status)` indeksi zorunludur.

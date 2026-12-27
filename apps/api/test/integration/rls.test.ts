@@ -80,7 +80,40 @@ async function createTenant() {
          VALUES ($1, $2, $3, 'test', 'company')`,
         [tenant, company, user],
       );
+      await db.query(
+        `INSERT INTO break_glass_sessions (tenant_id, company_id, requested_by, reason)
+         VALUES ($1, $2, $3, 'deneme')`,
+        [tenant, company, user],
+      );
     }
+    await db.query(
+      `INSERT INTO subscriptions (tenant_id, plan_code, status, period_end)
+       VALUES ($1, 'PRO', 'TRIAL', now() + interval '1 day')`,
+      [tenant],
+    );
+    await db.query(
+      `INSERT INTO usage_counters (tenant_id, month, ocr_count) VALUES ($1, '2026-01-01', 1)`,
+      [tenant],
+    );
+    const agreement = await db.query(
+      `INSERT INTO billing_agreements (tenant_id, provider, plan_code, amount, currency, subscription_ref, created_by)
+       VALUES ($1, 'fake', 'PRO', 1, 'TRY', $3, $2) RETURNING id`,
+      [tenant, user, tenant],
+    );
+    await db.query(
+      `INSERT INTO billing_events (tenant_id, agreement_id, provider, type, order_ref)
+       VALUES ($1, $2, 'fake', 'PAYMENT_SUCCEEDED', $3)`,
+      [tenant, agreement.rows[0].id, tenant],
+    );
+    await db.query(
+      `INSERT INTO subscription_payments (tenant_id, agreement_id, provider, order_ref, plan_code, amount, currency)
+       VALUES ($1, $2, 'fake', $3, 'PRO', 1, 'TRY')`,
+      [tenant, agreement.rows[0].id, tenant],
+    );
+    await db.query('INSERT INTO tenant_exports (tenant_id, requested_by) VALUES ($1, $2)', [
+      tenant,
+      user,
+    ]);
     await db.query(
       `INSERT INTO idempotency_records (tenant_id, user_id, key, request_hash, status, response_code, expires_at)
        VALUES ($1, $2, gen_random_uuid(), 'x', 'COMPLETED', 200, now())`,
@@ -114,8 +147,15 @@ const TENANT_TABLES = [
   'invitations',
   'audit_logs',
   'idempotency_records',
+  'subscriptions',
+  'usage_counters',
+  'billing_agreements',
+  'billing_events',
+  'subscription_payments',
+  'break_glass_sessions',
+  'tenant_exports',
 ];
-const COMPANY_TABLES = ['company_permissions', 'invitations', 'audit_logs'];
+const COMPANY_TABLES = ['company_permissions', 'invitations', 'audit_logs', 'break_glass_sessions'];
 const USER_TABLES = ['sessions', 'user_tokens', 'mfa_recovery_codes'];
 const DENIED = /row-level security|permission denied/;
 
@@ -342,5 +382,46 @@ describe('audit_logs', () => {
         ),
       ),
     ).rejects.toThrow(DENIED);
+  });
+});
+
+describe('abonelik ve platform', () => {
+  const inA = <T>(run: () => Promise<T>) => as({ user: a.user, tenant: a.tenant }, run);
+
+  it('yönetici olmayan kullanıcı platform bağlamıyla hiçbir şey göremez', async () => {
+    await as({ user: a.user }, async () => {
+      await db.query(`SELECT set_config('app.platform_scope', 'on', true)`);
+      // Kendi hesabını üyeliğiyle zaten görür.
+      expect(await count('SELECT 1 FROM tenants WHERE id <> $1', [a.tenant])).toBe(0);
+      for (const table of ['subscriptions', 'usage_counters', 'break_glass_sessions']) {
+        expect(await count(`SELECT 1 FROM ${table}`), table).toBe(0);
+      }
+      expect(await count('UPDATE plans SET company_limit = 999')).toBe(0);
+    });
+  });
+
+  it('hesap kendi durumunu değiştiremez, ödeme ve bildirim kaydını düzeltemez', async () => {
+    await expect(inA(() => db.query(`UPDATE tenants SET status = 'SUSPENDED'`))).rejects.toThrow(
+      'platform yöneticisi',
+    );
+    for (const statement of [
+      'UPDATE subscription_payments SET amount = 0',
+      'DELETE FROM billing_events',
+      'DELETE FROM break_glass_sessions',
+    ]) {
+      await expect(
+        inA(() => db.query(statement)),
+        statement,
+      ).rejects.toThrow(DENIED);
+    }
+  });
+
+  it('abonelik kodu yalnızca tek sözleşmeyi açar', async () => {
+    await as({}, async () => {
+      await db.query(`SELECT set_config('app.lookup_billing_ref', $1, true)`, [b.tenant]);
+      const { rows } = await db.query('SELECT tenant_id FROM billing_agreements');
+      expect(rows).toEqual([{ tenant_id: b.tenant }]);
+      expect(await count('SELECT 1 FROM subscriptions')).toBe(0);
+    });
   });
 });

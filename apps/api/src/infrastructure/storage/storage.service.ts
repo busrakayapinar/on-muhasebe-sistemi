@@ -1,3 +1,4 @@
+import { type Readable, Transform } from 'node:stream';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -5,6 +6,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
+import { Upload } from '@aws-sdk/lib-storage';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -95,6 +97,37 @@ export class StorageService implements OnApplicationShutdown {
           Body: content,
         }),
       ),
+    );
+  }
+
+  /** Boyutu önceden bilinmeyen dosyayı parça parça yazar; `done` toplam baytı döner. */
+  writeStream(key: string, mimeType: string, source: Readable) {
+    let sizeBytes = 0;
+    const body = new Transform({
+      transform(chunk: Buffer, _encoding, done) {
+        sizeBytes += chunk.length;
+        done(null, chunk);
+      },
+    });
+    source.once('error', (error) => body.destroy(error));
+    source.once('close', () => {
+      if (!source.readableEnded) body.destroy(new Error('Dosya akışı yarıda kesildi'));
+    });
+    const upload = new Upload({
+      client: this.client,
+      params: { Bucket: this.bucket, Key: key, ContentType: mimeType, Body: source.pipe(body) },
+      queueSize: 2,
+    });
+    const done = upload.done().then(() => sizeBytes);
+    // Hata, `done` beklenmeden önce de gelebilir; çağıran onu yine görür.
+    done.catch(() => undefined);
+    return { done, abort: () => upload.abort().catch(() => undefined) };
+  }
+
+  /** Kalıcı silme: başarısızsa hata verir, kuyruk yeniden dener. */
+  async remove(key: string): Promise<void> {
+    await this.guarded(() =>
+      this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key })),
     );
   }
 

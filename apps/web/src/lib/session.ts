@@ -20,6 +20,8 @@ export function useMe() {
         throw error;
       }
     },
+    // Sahibi erişimi sonlandırınca destek ekranı da kısa sürede kapanır.
+    refetchInterval: ({ state }) => (state.data?.support ? 30_000 : false),
   });
 }
 
@@ -30,6 +32,9 @@ export function useCompanies(tenantId: string | null | undefined) {
     enabled: Boolean(tenantId),
   });
 }
+
+export const isTenantOwner = (me: Me) =>
+  me.tenants.some(({ id, isOwner }) => id === me.activeTenantId && isOwner);
 
 export function homeFor(me: Me | null): '/login' | '/mfa' | '/companies' {
   if (!me) return '/login';

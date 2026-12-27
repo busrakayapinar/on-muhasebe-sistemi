@@ -6,9 +6,11 @@ import { json, type NextFunction, raw, type Request, type Response } from 'expre
 import { MAX_AUDIO_BYTES } from '@on-muhasebe/shared';
 import { Logger } from 'nestjs-pino';
 import type { Env } from './config/env';
+import { MetricsService } from './infrastructure/redis/metrics.service';
 import { ApiExceptionFilter } from './common/errors/api-exception.filter';
 
 const IMPORT_PATH = /^\/api\/v1\/companies\/[^/]+\/imports\/(preview|commit)$/;
+const WEBHOOK_PATH = /^\/api\/v1\/billing\/webhooks\/[^/]+$/;
 const AUDIO_PATH = /^\/api\/v1\/companies\/[^/]+\/assistant\/transcribe$/;
 
 /** main.ts ve testler aynı ayarları kullansın diye ayrı tutulur. */
@@ -30,7 +32,17 @@ export function configureApp(app: NestExpressApplication, options: { docs: boole
   app.use(AUDIO_PATH, (req: Request, res: Response, next: NextFunction) =>
     audioBody(req, res, next),
   );
+  // İmza ham gövde üzerinden doğrulanır; ayrıştırma sağlayıcı adaptörünün işidir.
+  const webhookBody = raw({ type: () => true, limit: '32kb', inflate: false });
+  app.use(WEBHOOK_PATH, (req: Request, res: Response, next: NextFunction) =>
+    webhookBody(req, res, next),
+  );
+  const metrics = app.get(MetricsService);
   app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.once('finish', () => {
+      metrics.count('requests');
+      if (res.statusCode >= 500) metrics.count('serverErrors');
+    });
     res.setHeader('Cache-Control', 'no-store');
     next();
   });

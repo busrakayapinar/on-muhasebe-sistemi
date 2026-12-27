@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AccountingModule } from '../accounting';
+import { BillingModule } from '../billing';
 import { CounterpartyModule } from '../counterparty';
 import { TreasuryModule } from '../treasury';
 import { DocumentFileController } from './document-file.controller';
@@ -15,7 +16,7 @@ import { OcrQueue } from './ocr.queue';
 import { PaymentService } from './payment.service';
 
 @Module({
-  imports: [AccountingModule, CounterpartyModule, TreasuryModule],
+  imports: [AccountingModule, BillingModule, CounterpartyModule, TreasuryModule],
   controllers: [DocumentController, DocumentFileController, ImportController],
   providers: [
     DocumentService,

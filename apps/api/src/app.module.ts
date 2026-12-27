@@ -11,11 +11,14 @@ import { InfrastructureModule } from './infrastructure/infrastructure.module';
 import { AccountingModule } from './modules/accounting';
 import { AssistantModule } from './modules/assistant';
 import { AuthGuard, AuthModule } from './modules/auth';
+import { BillingModule } from './modules/billing';
 import { CounterpartyModule } from './modules/counterparty';
 import { DocumentModule } from './modules/document';
 import { HealthModule } from './modules/health';
 import { ReportingModule } from './modules/reporting';
+import { PlatformModule } from './modules/platform';
 import { PermissionGuard, TenantMembershipGuard, TenantModule } from './modules/tenant';
+import { TenantExportModule } from './modules/tenant-export';
 import { TreasuryModule } from './modules/treasury';
 
 @Module({
@@ -33,6 +36,7 @@ import { TreasuryModule } from './modules/treasury';
     }),
     InfrastructureModule,
     AuthModule,
+    BillingModule,
     TenantModule,
     AccountingModule,
     CounterpartyModule,
@@ -40,6 +44,8 @@ import { TreasuryModule } from './modules/treasury';
     DocumentModule,
     ReportingModule,
     AssistantModule,
+    TenantExportModule,
+    PlatformModule,
     HealthModule,
   ],
   providers: [

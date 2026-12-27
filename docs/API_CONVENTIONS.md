@@ -78,9 +78,12 @@ Tüm hatalar aynı dört alanı taşır:
 | 401 | `INVALID_CREDENTIALS` | E-posta veya parola hatalı |
 | 401 | `MFA_CODE_INVALID` | MFA veya kurtarma kodu geçersiz |
 | 401 | `MFA_REQUIRED` | MFA adımı tamamlanmamış |
+| 401 | `PLATFORM_LOCKED` | Yönetim paneli açılmamış veya 15 dakikadır boşta |
+| 401 | `WEBHOOK_SIGNATURE_INVALID` | Ödeme bildiriminin imzası geçersiz |
 | 403 | `FORBIDDEN` | Kaynak görünür, izin yetersiz |
 | 403 | `EMAIL_NOT_VERIFIED` | E-posta doğrulanmamış |
 | 403 | `TENANT_REQUIRED` | Aktif tenant seçilmemiş veya üyelik kapalı |
+| 403 | `SUPPORT_NOT_APPROVED` | Destek erişimi onaysız, süresi dolmuş veya sonlandırılmış |
 | 404 | `NOT_FOUND` | Kaynak yok **veya başka tenant/şirkete ait** |
 | 409 | `JOURNAL_ENTRY_IMMUTABLE` | Onaylı fişi değiştirme denemesi |
 | 409 | `ALREADY_REVERSED` | Fişin ters kaydı zaten var |
@@ -102,6 +105,11 @@ Tüm hatalar aynı dört alanı taşır:
 | 409 | `IDEMPOTENCY_IN_PROGRESS` | Aynı anahtarlı istek sürüyor |
 | 409 | `OCR_STATE_INVALID` | Belge okunuyor veya incelemesi tamamlanmış |
 | 409 | `DUPLICATE_SUSPECTED` | Benzer belge var; `acceptDuplicate` ile onaylanmalı |
+| 409 | `QUOTA_EXCEEDED` | Plan sınırı dolu; `details[0]` ölçütü, kullanımı ve sınırı taşır. Yalnızca yeni ekleme durur |
+| 409 | `SUBSCRIPTION_ACTIVE`, `SUBSCRIPTION_CANCELED` | Yenilenen abonelik var veya zaten iptal edilmiş |
+| 409 | `PLAN_NOT_FOR_SALE`, `CHECKOUT_INCOMPLETE` | Planın fiyatı yok veya ödeme adımı bitmemiş |
+| 409 | `EXPORT_IN_PROGRESS` | Veri paketi zaten hazırlanıyor |
+| 409 | `SUPPORT_STATE_INVALID` | Destek talebinin durumu bu işleme uygun değil |
 | 413 | `FILE_TOO_LARGE` | Belgede 15 MB, toplu aktarmada 2 MB sınırı aşıldı |
 | 422 | `JOURNAL_UNBALANCED` | Borç ≠ Alacak |
 | 422 | `ALLOCATION_EXCEEDS_DOCUMENT`, `ALLOCATION_EXCEEDS_ENTRY` | Eşleştirme, belgenin veya tahsilatın kalanını aşıyor |
@@ -121,6 +129,7 @@ Tüm hatalar aynı dört alanı taşır:
 | 429 | `RATE_LIMITED` | `Retry-After` başlığıyla |
 | 500 | `INTERNAL_ERROR` | Beklenmeyen hata |
 | 503 | `TCMB_UNAVAILABLE` | TCMB kur hizmetine ulaşılamıyor |
+| 503 | `BILLING_UNAVAILABLE` | Ödeme sağlayıcısı kapalı veya yanıt vermiyor |
 | 503 | `SERVICE_UNAVAILABLE` | Veritabanı veya Redis erişilemez |
 
 Başka tenant'a ait kaynak için `404` dönülür; kaynağın varlığı sızdırılmaz.
@@ -165,7 +174,7 @@ Tarih aralığının iki ucu da dahildir. Sıralama alanları izinli listeyle s�
 
 ## 5. `Idempotency-Key`
 
-**Zorunlu:** Durum değiştiren tüm `POST`, `PATCH` ve `DELETE` istekleri. **Muaf:** `/auth` uçları.
+**Zorunlu:** Durum değiştiren tüm `POST`, `PATCH` ve `DELETE` istekleri. **Muaf:** `/auth` ve `/platform` uçları (tenant kapsamı yoktur), sağlayıcının çağırdığı `/billing/webhooks` ve `/billing/callbacks`, doğal olarak tekrarlanabilen `/billing/checkouts/{id}/complete`.
 
 Anahtarı istemci üretir (UUID v4). Aynı kullanıcı niyeti için yapılan her yeniden denemede aynı anahtar gönderilir.
 

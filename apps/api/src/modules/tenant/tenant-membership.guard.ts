@@ -6,6 +6,7 @@ import {
   type AppRequest,
 } from '../../common/access/access.decorator';
 import { AppException, unauthenticated } from '../../common/errors/app.exception';
+import { SessionService } from '../auth';
 import { CompanyAccess } from './company-access';
 
 /** Oturumdaki aktif tenant'a üyeliği her istekte veritabanından doğrular. */
@@ -14,6 +15,7 @@ export class TenantMembershipGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     private readonly access: CompanyAccess,
+    private readonly sessions: SessionService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -26,6 +28,19 @@ export class TenantMembershipGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<AppRequest>();
     if (!request.auth) throw unauthenticated();
     const { userId, activeTenantId: tenantId } = request.auth;
+    const support = await this.sessions.support(request.auth);
+    if (support) {
+      await this.sessions.touchPlatform(request.auth);
+      request.tenant = {
+        userId,
+        tenantId: support.tenantId,
+        // RLS bağlamı baştan tek şirkete kilitlidir.
+        companyId: support.companyId,
+        role: 'READ_ONLY_AUDITOR',
+        breakGlassId: support.id,
+      };
+      return true;
+    }
     const tenant = tenantId ? await this.access.membership(userId, tenantId) : null;
     if (!tenant) {
       throw new AppException(403, 'TENANT_REQUIRED', 'Önce çalışacağınız hesabı seçin.');

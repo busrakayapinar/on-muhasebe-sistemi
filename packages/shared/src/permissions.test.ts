@@ -1,9 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { assignableRoles, hasPermission, type Permission, TENANT_ROLES } from './permissions';
+import {
+  assignableRoles,
+  hasPermission,
+  type Permission,
+  supportCan,
+  TENANT_ROLES,
+} from './permissions';
 
 // RBAC_MATRIX sırası: TenantOwner, CompanyAdmin, Accountant, FinanceStaff, ReadOnlyAuditor
 const MATRIX: Record<Permission, boolean[]> = {
   'tenant.manage': [true, false, false, false, false],
+  'tenant.export': [true, false, false, false, false],
+  'billing.read': [true, false, false, false, false],
+  'billing.manage': [true, false, false, false, false],
+  'break_glass.approve': [true, false, false, false, false],
   'company.create': [true, false, false, false, false],
   'company.read': [true, true, true, true, true],
   'company.manage': [true, true, false, false, false],
@@ -37,6 +47,15 @@ describe('izin matrisi', () => {
     expect(TENANT_ROLES.map((role) => hasPermission(role, permission as Permission))).toEqual(
       expected,
     );
+  });
+
+  it('destek erişimi yalnızca dört okuma iznini taşır', () => {
+    expect((Object.keys(MATRIX) as Permission[]).filter(supportCan)).toEqual([
+      'company.read',
+      'report.read',
+      'report.performance',
+      'document.read',
+    ]);
   });
 
   it('CompanyAdmin kendi seviyesinde rol atayamaz, diğerleri hiç atayamaz', () => {

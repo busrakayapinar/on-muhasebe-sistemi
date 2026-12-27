@@ -46,6 +46,7 @@ function TenantPicker({ me }: { me: Me }) {
     mutationFn: (tenantId: string) => write('POST', '/auth/active-tenant', { tenantId }),
     onSuccess: () => changeSession(),
   });
+  if (me.support) return null;
   if (me.tenants.length === 0) return <p>{t('noTenant')}</p>;
   if (me.tenants.length === 1 && me.activeTenantId) return null;
   return (

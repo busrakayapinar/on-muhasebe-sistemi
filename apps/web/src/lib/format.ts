@@ -85,3 +85,22 @@ export function decimalInput(value: string, locale: string): string {
   const trimmed = value.includes('.') ? value.replace(/\.?0+$/, '') : value;
   return trimmed.replace('.', separators(locale).decimal);
 }
+
+/** Kaydın kullanıcının saat dilimindeki tarihi ve saati. */
+export function formatMoment(timestamp: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    new Date(timestamp),
+  );
+}
+
+/** Dosya boyutu: "1,5 GB". */
+export function formatBytes(bytes: number, locale: string): string {
+  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
+  const step = bytes < 1 ? 0 : Math.min(Math.floor(Math.log2(bytes) / 10), units.length - 1);
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: units[step],
+    unitDisplay: step === 0 ? 'long' : 'short',
+    maximumFractionDigits: 1,
+  }).format(bytes / 1024 ** step);
+}

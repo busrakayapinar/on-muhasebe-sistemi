@@ -20,12 +20,14 @@ import {
   users,
 } from '../../infrastructure/database/schema';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
+import { QuotaService } from '../billing';
 
 @Injectable()
 export class MemberService {
   constructor(
     private readonly database: DatabaseService,
     private readonly audit: AuditService,
+    private readonly quota: QuotaService,
   ) {}
 
   async listTenant(scope: TenantContext): Promise<TenantMemberList['data']> {
@@ -121,6 +123,15 @@ export class MemberService {
       .from(tenants)
       .where(eq(tenants.id, scope.tenantId))
       .for('update');
+    const [member] = await tx
+      .select({ status: tenantMemberships.status })
+      .from(tenantMemberships)
+      .where(
+        and(eq(tenantMemberships.tenantId, scope.tenantId), eq(tenantMemberships.userId, userId)),
+      );
+    if (status === 'ACTIVE' && member?.status === 'DISABLED') {
+      await this.quota.reserve(tx, scope.tenantId, { user: 1 });
+    }
     const updated = await tx
       .update(tenantMemberships)
       .set({ status })
