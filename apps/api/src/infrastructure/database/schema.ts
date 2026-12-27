@@ -14,6 +14,10 @@ import {
   FISCAL_PERIOD_STATUSES,
   LINE_RATE_SOURCES,
   OCR_STATUSES,
+  REPORT_EXPORT_STATUSES,
+  REPORT_FORMATS,
+  REPORT_TYPES,
+  type ReportQuery,
   type OcrResult,
   type ReviewFields,
   TREASURY_ACCOUNT_TYPES,
@@ -1017,6 +1021,43 @@ export const ocrExtractions = pgTable(
     check(
       'ocr_extractions_approved',
       sql`(${t.status} = 'APPROVED') = (${t.financialDocumentId} IS NOT NULL) AND (${t.status} <> 'APPROVED' OR ${t.reviewedBy} IS NOT NULL)`,
+    ),
+  ],
+);
+
+/** Üretilen rapor dosyaları (ADR-010). Sonuçlanan satır değişmez. */
+export const reportSnapshots = pgTable(
+  'report_snapshots',
+  {
+    id: id(),
+    ...companyScope,
+    reportType: text('report_type', { enum: REPORT_TYPES }).notNull(),
+    format: text('format', { enum: REPORT_FORMATS }).notNull(),
+    filtersJson: jsonb('filters_json').$type<Omit<ReportQuery, 'type'>>().notNull(),
+    status: text('status', { enum: REPORT_EXPORT_STATUSES }).notNull().default('QUEUED'),
+    failureCode: text('failure_code'),
+    dataCutoffAt: time('data_cutoff_at'),
+    fileS3Key: text('file_s3_key'),
+    sha256Hash: text('sha256_hash'),
+    generatedBy: uuid('generated_by')
+      .notNull()
+      .references(() => users.id),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('report_snapshots_date').on(t.tenantId, t.companyId, t.createdAt.desc(), t.id.desc()),
+    index('report_snapshots_status').on(t.tenantId, t.status),
+    companyFk('report_snapshots_company_fk', t),
+    check('report_snapshots_type', oneOf(t.reportType, REPORT_TYPES)),
+    check('report_snapshots_format', oneOf(t.format, REPORT_FORMATS)),
+    check('report_snapshots_status', oneOf(t.status, REPORT_EXPORT_STATUSES)),
+    check(
+      'report_snapshots_ready',
+      sql`num_nonnulls(${t.dataCutoffAt}, ${t.fileS3Key}, ${t.sha256Hash}) = CASE ${t.status} WHEN 'READY' THEN 3 ELSE 0 END`,
+    ),
+    check(
+      'report_snapshots_failed',
+      sql`(${t.status} = 'FAILED') = (${t.failureCode} IS NOT NULL)`,
     ),
   ],
 );

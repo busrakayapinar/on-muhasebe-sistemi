@@ -108,7 +108,7 @@ Tüm hatalar aynı dört alanı taşır:
 | 422 | `FILE_INVALID` | Yüklenen içerik yok, türüyle uyuşmuyor veya reddedilmiş |
 | 422 | `OCR_TOTAL_MISMATCH` | Hesaplanan toplam belgedekinden farklı; `acceptDifference` ile onaylanmalı |
 | 422 | `WITHHOLDING_NOT_SUPPORTED` | Tevkifatlı belge kaydedilemez |
-| 422 | `EXPORT_TOO_LARGE` | Ekstre aralığı tek dosya için fazla büyük |
+| 422 | `EXPORT_TOO_LARGE` | Ekstre veya yevmiye taslağı aralığı tek dosya için fazla büyük |
 | 422 | `IMPORT_FILE_INVALID`, `IMPORT_HAS_ERRORS`, `IMPORT_ROW_FAILED` | Dosya veya satır hatalı; hiçbir kayıt yazılmaz. `details[].field` satırı `rows.N` olarak verir |
 | 422 | `PERIOD_CLOSED` | Dönem kayda kapalı |
 | 422 | `PERIOD_OVERRIDE_REQUIRED` | Dönem `SOFT_CLOSED`; yetkili kullanıcı gerekçe yazmalı |

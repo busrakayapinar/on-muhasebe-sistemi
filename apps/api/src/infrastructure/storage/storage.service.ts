@@ -61,6 +61,15 @@ export class StorageService implements OnApplicationShutdown {
     return getSignedUrl(this.client, command, { expiresIn: SIGNED_URL_SECONDS });
   }
 
+  downloadUrl(key: string, fileName: string): Promise<string> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename="${fileName}"`,
+    });
+    return getSignedUrl(this.client, command, { expiresIn: SIGNED_URL_SECONDS });
+  }
+
   /** Nesne yoksa `null`. */
   async read(key: string): Promise<Buffer | null> {
     return this.guarded(async () => {

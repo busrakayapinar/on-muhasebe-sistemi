@@ -32,6 +32,17 @@ export class DatabaseService implements OnApplicationShutdown {
     return this.withContext(scope, run);
   }
 
+  /** Rapor için salt okunur tek an: birden çok sorgu, araya giren fişten etkilenmez. */
+  withReadSnapshot<T>(scope: TenantScope, run: (tx: Transaction) => Promise<T>): Promise<T> {
+    return this.db.transaction(
+      async (tx) => {
+        await setContext(tx, scope);
+        return run(tx);
+      },
+      { isolationLevel: 'repeatable read', accessMode: 'read only' },
+    );
+  }
+
   /** Tenant seçilmeden önceki akışlar (giriş, oturum, davet) için. */
   withContext<T>(context: DbContext, run: (tx: Transaction) => Promise<T>): Promise<T> {
     return this.db.transaction(async (tx) => {

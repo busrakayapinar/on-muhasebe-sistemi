@@ -78,6 +78,20 @@
       "when": 1798381947782,
       "tag": "0010_belge_ve_ocr_kurallari_ve_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798385825317,
+      "tag": "0011_rapor_ciktilari",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1798385938103,
+      "tag": "0012_rapor_kurallari_ve_rls",
+      "breakpoints": true
     }
   ]
 }

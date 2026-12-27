@@ -3,8 +3,8 @@ import PDFDocument from 'pdfkit';
 import { dayText, decimalText, STATEMENT_TEXT, type StatementDocument } from './statement.text';
 
 /** PDF'in standart yazı tipleri Türkçe harfleri ve ₺ simgesini taşımaz. */
-const FONT = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
-const FONT_BOLD = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf');
+export const FONT = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans.ttf');
+export const FONT_BOLD = require.resolve('dejavu-fonts-ttf/ttf/DejaVuSans-Bold.ttf');
 const MARGIN = 36;
 const FONT_SIZE = 7.5;
 const PADDING = 4;

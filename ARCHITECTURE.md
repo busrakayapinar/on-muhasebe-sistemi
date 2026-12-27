@@ -85,7 +85,7 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 ### Belge, OCR ve Raporlama
 - `document_files`: `id, tenant_id, company_id, s3_key, original_name, mime_type, size_bytes, sha256_hash, scan_status, uploaded_by, created_at` (Denetlenen dosya değiştirilemez; bkz. ADR-009)
 - `ocr_extractions`: `id, tenant_id, company_id, document_file_id, status, attempt, queued_at, failure_code, raw_json, suggested_json, normalized_fields_json, corrections_json, overall_confidence, duplicate_of_document_id, financial_document_id, reviewed_by, reviewed_at, version`
-- `report_snapshots`: `id, tenant_id, company_id, report_type, filters_json, data_cutoff_at, file_s3_key, generated_by`
+- `report_snapshots`: `id, tenant_id, company_id, report_type, format, filters_json, status (QUEUED|READY|FAILED), failure_code, data_cutoff_at, file_s3_key, sha256_hash, generated_by, created_at` (Sonuçlanan kayıt değiştirilemez; bkz. ADR-010)
 - `subscriptions` & `usage_counters`: `tenant_id, plan_code, period_start, period_end, ocr_count, user_count, company_count, storage_bytes`
 
 ## 4. Performans ve Ölçekleme Stratejisi
