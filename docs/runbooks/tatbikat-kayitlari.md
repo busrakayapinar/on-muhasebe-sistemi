@@ -49,3 +49,4 @@ Testin bulduğu ve düzeltilen sorunlar:
 | Yaşlandırma raporunun çoğu JIT derlemesiydi | 2,5 sn | 0,4-0,6 sn |
 | Hesap ile şirket ilişkisi istatistiklerde yoktu (4.000 belge) | 570 ms | 60-110 ms |
 | Tek API kopyası bir çekirdeği dolduruyordu | 1 kopya | 2 kopya |
+| 500 satırlık içe aktarma aynı tanımları her satırda yeniden okuyordu (12.026 sorgu) | 26 sn | 15 sn (5.536 sorgu) |

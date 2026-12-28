@@ -30,6 +30,7 @@ import {
   financialDocuments,
   treasuryAccounts,
 } from '../../infrastructure/database/schema';
+import { rememberReads } from '../../infrastructure/database/read-memory';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import { LedgerService, TaxRateService } from '../accounting';
 import { CounterpartyService } from '../counterparty';
@@ -114,6 +115,8 @@ export class ImportService {
         errors.map(({ row, field, issue }) => ({ field: `rows.${row}`, issue, meta: { field } })),
       );
     }
+    // İçe aktarma hesap, cari, oran ve dönem tanımlarını değiştirmez; belge satırları bunları paylaşır.
+    if (request.kind === 'DOCUMENTS') rememberReads(tx);
     await run(key);
     await this.audit.record(tx, {
       action: 'import.completed',

@@ -8,7 +8,6 @@ import { BillingProviders } from '../../src/modules/billing/billing.provider';
 import type { BillingEvent } from '../../src/modules/billing/providers/provider';
 import {
   addMember,
-  asOwnerRole,
   type Browser,
   createApp,
   createCompany,
@@ -17,6 +16,7 @@ import {
   expectStatus,
   lastToken,
   newEmail,
+  openPlansForSale,
   PASSWORD,
   query,
 } from './harness';
@@ -32,12 +32,7 @@ const stored: string[] = [];
 
 beforeAll(async () => {
   app = await createApp();
-  await asOwnerRole({}, [
-    ['ALTER TABLE plans NO FORCE ROW LEVEL SECURITY'],
-    [`UPDATE plans SET monthly_price = 750 WHERE code = 'PRO'`],
-    [`UPDATE plans SET monthly_price = 2500 WHERE code = 'ACCOUNTANT_OFFICE'`],
-    ['ALTER TABLE plans FORCE ROW LEVEL SECURITY'],
-  ]);
+  await openPlansForSale();
 });
 afterAll(async () => {
   const storage = app.get(StorageService, { strict: false });

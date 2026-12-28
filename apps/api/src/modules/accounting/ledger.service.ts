@@ -28,6 +28,7 @@ import {
   journalLines,
   treasuryAccounts,
 } from '../../infrastructure/database/schema';
+import { remembered } from '../../infrastructure/database/read-memory';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import { FiscalPeriodService } from './fiscal-period.service';
 import {
@@ -290,16 +291,18 @@ export class LedgerService {
   }
 
   async accountByCode(tx: Transaction, scope: CompanyScope, code: string): Promise<string> {
-    const [row] = await tx
-      .select({ id: accounts.id })
-      .from(accounts)
-      .where(
-        and(
-          eq(accounts.tenantId, scope.tenantId),
-          eq(accounts.companyId, scope.companyId),
-          eq(accounts.code, code),
+    const [row] = await remembered(tx, ['accountByCode', scope.companyId, code], async () =>
+      tx
+        .select({ id: accounts.id })
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.tenantId, scope.tenantId),
+            eq(accounts.companyId, scope.companyId),
+            eq(accounts.code, code),
+          ),
         ),
-      );
+    );
     if (!row) throw accountMissing(code);
     return row.id;
   }
@@ -374,39 +377,47 @@ export class LedgerService {
     lines: readonly { accountId: string; counterpartyId?: string | null; currency: string }[],
   ): Promise<void> {
     const own = and(eq(accounts.tenantId, scope.tenantId), eq(accounts.companyId, scope.companyId));
-    const accountIds = [...new Set(lines.map(({ accountId }) => accountId))];
-    const found = await tx
-      .select({ account: accounts, treasuryCurrency: treasuryAccounts.currency })
-      .from(accounts)
-      .leftJoin(
-        treasuryAccounts,
-        and(
-          eq(treasuryAccounts.tenantId, accounts.tenantId),
-          eq(treasuryAccounts.companyId, accounts.companyId),
-          eq(treasuryAccounts.accountId, accounts.id),
-        ),
-      )
-      .where(and(own, inArray(accounts.id, accountIds)));
+    const accountIds = [...new Set(lines.map(({ accountId }) => accountId))].sort();
+    const found = await remembered(tx, ['usable', scope.companyId, accountIds], async () =>
+      tx
+        .select({ account: accounts, treasuryCurrency: treasuryAccounts.currency })
+        .from(accounts)
+        .leftJoin(
+          treasuryAccounts,
+          and(
+            eq(treasuryAccounts.tenantId, accounts.tenantId),
+            eq(treasuryAccounts.companyId, accounts.companyId),
+            eq(treasuryAccounts.accountId, accounts.id),
+          ),
+        )
+        .where(and(own, inArray(accounts.id, accountIds))),
+    );
     const byId = new Map(found.map((row) => [row.account.id, row]));
-    const groups = await tx
-      .selectDistinct({ id: accounts.parentId })
-      .from(accounts)
-      .where(and(own, inArray(accounts.parentId, accountIds)));
+    const groups = await remembered(tx, ['groups', scope.companyId, accountIds], async () =>
+      tx
+        .selectDistinct({ id: accounts.parentId })
+        .from(accounts)
+        .where(and(own, inArray(accounts.parentId, accountIds))),
+    );
     const groupIds = new Set(groups.map(({ id }) => id));
-    const cardIds = [...new Set(lines.flatMap(({ counterpartyId }) => counterpartyId ?? []))];
+    const cardIds = [
+      ...new Set(lines.flatMap(({ counterpartyId }) => counterpartyId ?? [])),
+    ].sort();
     const cards =
       cardIds.length === 0
         ? []
-        : await tx
-            .select({ id: counterparties.id })
-            .from(counterparties)
-            .where(
-              and(
-                eq(counterparties.tenantId, scope.tenantId),
-                eq(counterparties.companyId, scope.companyId),
-                inArray(counterparties.id, cardIds),
+        : await remembered(tx, ['cards', scope.companyId, cardIds], async () =>
+            tx
+              .select({ id: counterparties.id })
+              .from(counterparties)
+              .where(
+                and(
+                  eq(counterparties.tenantId, scope.tenantId),
+                  eq(counterparties.companyId, scope.companyId),
+                  inArray(counterparties.id, cardIds),
+                ),
               ),
-            );
+          );
     const knownCards = new Set(cards.map(({ id }) => id));
 
     lines.forEach((line, index) => {

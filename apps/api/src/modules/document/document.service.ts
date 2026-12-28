@@ -35,6 +35,7 @@ import {
   paymentAllocations,
   taxRates,
 } from '../../infrastructure/database/schema';
+import { remembered } from '../../infrastructure/database/read-memory';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import {
   type EntryRow,
@@ -501,17 +502,20 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
 
   /** Aynı carinin eş zamanlı belge girişleri sıraya girer; mükerrer denetimi böyle güvenlidir. */
   private async lockCard(tx: Transaction, scope: CompanyScope, id: string) {
-    const [card] = await tx
-      .select()
-      .from(counterparties)
-      .where(
-        and(
-          eq(counterparties.tenantId, scope.tenantId),
-          eq(counterparties.companyId, scope.companyId),
-          eq(counterparties.id, id),
-        ),
-      )
-      .for('no key update');
+    // Kilit işlem bitene kadar sürer; hatırlanan kart bu sırada değişemez.
+    const [card] = await remembered(tx, ['lockCard', scope.companyId, id], async () =>
+      tx
+        .select()
+        .from(counterparties)
+        .where(
+          and(
+            eq(counterparties.tenantId, scope.tenantId),
+            eq(counterparties.companyId, scope.companyId),
+            eq(counterparties.id, id),
+          ),
+        )
+        .for('no key update'),
+    );
     if (!card) throw invalidField('counterpartyId', 'NOT_FOUND', 'Cari kart bulunamadı.');
     if (!card.isActive) {
       throw invalidField('counterpartyId', 'INACTIVE', 'Pasif cari kartla belge girilemez.');
@@ -569,7 +573,9 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
     { documentDate, lines }: CreateDocumentInput,
   ): Promise<(TaxRate | null)[]> {
     if (lines.every(({ taxCode }) => taxCode === null)) return lines.map(() => null);
-    const rates = await this.taxes.find(tx, scope, documentDate);
+    const rates = await remembered(tx, ['taxRates', scope.companyId, documentDate], () =>
+      this.taxes.find(tx, scope, documentDate),
+    );
     return lines.map(({ taxCode }, index) => {
       if (taxCode === null) return null;
       const rate = rates.find(({ code }) => code === taxCode);
@@ -589,19 +595,19 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
     scope: CompanyScope,
     { direction, lines }: CreateDocumentInput,
   ): Promise<void> {
-    const rows = await tx
-      .select({ id: accounts.id, code: accounts.code, type: accounts.type })
-      .from(accounts)
-      .where(
-        and(
-          eq(accounts.tenantId, scope.tenantId),
-          eq(accounts.companyId, scope.companyId),
-          inArray(
-            accounts.id,
-            lines.map(({ accountId }) => accountId),
+    const ids = [...new Set(lines.map(({ accountId }) => accountId))].sort();
+    const rows = await remembered(tx, ['documentAccounts', scope.companyId, ids], async () =>
+      tx
+        .select({ id: accounts.id, code: accounts.code, type: accounts.type })
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.tenantId, scope.tenantId),
+            eq(accounts.companyId, scope.companyId),
+            inArray(accounts.id, ids),
           ),
         ),
-      );
+    );
     lines.forEach(({ accountId }, index) => {
       const account = rows.find(({ id }) => id === accountId);
       if (!account || !isDocumentAccount(direction, account)) {

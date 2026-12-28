@@ -216,3 +216,12 @@ export const endTrial = (tenant: string) =>
     { tenant },
     `UPDATE subscriptions SET period_start = now() - interval '31 days', period_end = now() - interval '1 day'`,
   );
+
+/** Planlar fiyatsız kurulur; satın almayı deneyen her dosya fiyatı kendisi girer. */
+export const openPlansForSale = () =>
+  asOwnerRole({}, [
+    ['ALTER TABLE plans NO FORCE ROW LEVEL SECURITY'],
+    [`UPDATE plans SET monthly_price = 750 WHERE code = 'PRO'`],
+    [`UPDATE plans SET monthly_price = 2500 WHERE code = 'ACCOUNTANT_OFFICE'`],
+    ['ALTER TABLE plans FORCE ROW LEVEL SECURITY'],
+  ]);

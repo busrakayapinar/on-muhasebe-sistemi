@@ -7,7 +7,15 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { StorageService } from '../../src/infrastructure/storage/storage.service';
 import { OCR_READ_QUEUE } from '../../src/modules/document/ocr.queue';
 import { COMPANY_TABLES } from '../../src/modules/tenant-export/tenant-export.tables';
-import { addMember, Browser, createApp, expectStatus, newEmail, query } from './harness';
+import {
+  addMember,
+  Browser,
+  createApp,
+  expectStatus,
+  newEmail,
+  openPlansForSale,
+  query,
+} from './harness';
 import { createLedger, type Ledger } from './ledger-fixture';
 import { fill, listRoutes, params, type Route } from './routes';
 
@@ -350,6 +358,7 @@ beforeAll(async () => {
   app = await createApp();
   routes = listRoutes(app);
   [a, b] = await Promise.all([createLedger(app), createLedger(app)]);
+  await openPlansForSale();
   ids = await seed(b);
 }, 60_000);
 afterAll(async () => {
