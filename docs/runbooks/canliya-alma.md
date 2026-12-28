@@ -6,7 +6,7 @@ Kurulum tek sunuculudur: `docker-compose.prod.yml`. Karar ve sınırları: ADR-0
 
 Bunlar kodla çözülemez; tamamlanmadan gerçek müşteri verisi alınmaz.
 
-- [ ] Barındırma sağlayıcısı ve veri konumu (Türkiye / AB) `[UZMAN ONAYI]`
+- [ ] Barındırma sağlayıcısı ve veri konumu (Türkiye / AB): karşılaştırma ve öneri `docs/runbooks/barindirma-secimi.md` `[UZMAN ONAYI]`
 - [ ] Alan adı ve DNS
 - [ ] Hizmet ve veri işleme sözleşmesi (DPA) `[UZMAN ONAYI]`
 - [ ] `/legal` sayfasındaki taslağın hukukçu tarafından tamamlanması; ardından `packages/shared/src/legal.ts` sürümü artırılır ve sayfadaki taslak uyarısı kaldırılır `[UZMAN ONAYI]`
