@@ -1,0 +1,26 @@
+# TLS sertifikasını Caddy kendisi alır ve yeniler. X-Forwarded-For'u da yalnızca Caddy yazar.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	# En büyük gövde, ekleriyle gelen e-postadır; API uç başına daha küçük sınır uygular.
+	request_body {
+		max_size 40MB
+	}
+	handle /api/v1/* {
+		reverse_proxy {
+			# Bütün API kopyaları Docker'ın ad çözümünden okunur; yeniden başlayan kopya atlanır.
+			dynamic a api 3001 {
+				refresh 5s
+			}
+			lb_policy least_conn
+			lb_try_duration 3s
+			fail_duration 5s
+		}
+	}
+	handle /api/* {
+		respond 404
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+	header -Server
+}

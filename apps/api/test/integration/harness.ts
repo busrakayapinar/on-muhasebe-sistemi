@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { Company, CompanyRole } from '@on-muhasebe/shared';
+import { type Company, type CompanyRole, LEGAL_VERSION } from '@on-muhasebe/shared';
 import { Client as PgClient } from 'pg';
 import request, { type Response } from 'supertest';
 import { configureApp } from '../../src/configure-app';
@@ -88,6 +88,7 @@ export async function registerOwner(app: NestExpressApplication) {
       password: PASSWORD,
       fullName: 'Deneme Kişi',
       tenantName: 'Işık Ofis',
+      legalVersion: LEGAL_VERSION,
     })
     .then(expectStatus(202));
   await browser
@@ -135,6 +136,7 @@ export async function addMember(
       token: lastToken(email),
       password: PASSWORD,
       fullName: 'Davetli Kişi',
+      legalVersion: LEGAL_VERSION,
     })
     .then(expectStatus(204));
   await browser.post('/auth/login', { email, password: PASSWORD }).then(expectStatus(200));

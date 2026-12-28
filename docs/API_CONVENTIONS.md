@@ -83,6 +83,7 @@ Tüm hatalar aynı dört alanı taşır:
 | 403 | `FORBIDDEN` | Kaynak görünür, izin yetersiz |
 | 403 | `EMAIL_NOT_VERIFIED` | E-posta doğrulanmamış |
 | 403 | `TENANT_REQUIRED` | Aktif tenant seçilmemiş veya üyelik kapalı |
+| 403 | `FEATURE_DISABLED` | Bölüm bu hesap için kapalı (ADR-014) |
 | 403 | `SUPPORT_NOT_APPROVED` | Destek erişimi onaysız, süresi dolmuş veya sonlandırılmış |
 | 404 | `NOT_FOUND` | Kaynak yok **veya başka tenant/şirkete ait** |
 | 409 | `JOURNAL_ENTRY_IMMUTABLE` | Onaylı fişi değiştirme denemesi |
@@ -209,6 +210,7 @@ Taslak ve ana veri yanıtları `version` (tamsayı) taşır. `PATCH` isteği oku
 
 - Oturum `HttpOnly`, `Secure`, `SameSite=Lax` cookie ile taşınır. Durum değiştiren isteklerde `Origin` başlığı izinli listeyle karşılaştırılır (CSRF).
 - CORS'ta `*` kullanılmaz.
+- Bütün uçlarda kullanıcı ve IP başına dakikalık sınır vardır; aşımda `429` ve `Retry-After` döner. Redis kapalıysa genel sınır uygulanmaz, giriş ve MFA sınırları isteği reddeder (ADR-014).
 - Finansal yanıtlar `Cache-Control: no-store` döner.
 - Belge yükleme: API imzalı URL verir → istemci dosyayı private bucket'a yükler → istemci tamamlandı bildirir → sunucu boyut, magic-byte ve hash kontrolünü kendisi yapar. İmzalı URL 5 dakika geçerlidir. OCR'da ayrı iş kaydı yoktur: `202` yanıtı belge `id` değerini döner, durum `GET /document-files/{id}` ile izlenir (ADR-009).
 - Uzun işler `202` ve `{ "jobId": "..." }` döner. Durum `GET /api/v1/companies/{companyId}/jobs/{jobId}` ile izlenir: `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`.
@@ -216,7 +218,8 @@ Taslak ve ana veri yanıtları `version` (tamsayı) taşır. `PATCH` isteği oku
 ## 8. Yeni Uç Kontrol Listesi
 
 - [ ] Üç guard da çalışıyor ve gerekli izin [RBAC_MATRIX.md](RBAC_MATRIX.md) içinde tanımlı
-- [ ] Başka tenant ve başka şirket için negatif test var
+- [ ] Kimlik alan uç `idor.test.ts` içindeki `TARGETS` listesine eklendi (eklenmezse test kırılır)
+- [ ] Dışarı istek atan yeni dosya `owasp.test.ts` listesine, adresin nereden geldiği incelenerek eklendi
 - [ ] Para alanları string
 - [ ] Yazma ucunda idempotency tekrar testi var
 - [ ] Hata yanıtı dört alanlı

@@ -12,6 +12,8 @@ import {
   type PlatformTenantQuery,
   platformTenantQuerySchema,
   requestAccessSchema,
+  type TenantFeaturesInput,
+  tenantFeaturesSchema,
   type TenantStatusInput,
   tenantStatusSchema,
   type UpdatePlanInput,
@@ -79,6 +81,16 @@ export class PlatformController {
     @Body(new ZodPipe(tenantStatusSchema)) body: TenantStatusInput,
   ): Promise<void> {
     return this.platform.changeStatus(auth, id, body);
+  }
+
+  @Patch('tenants/:id/features')
+  @HttpCode(204)
+  changeFeatures(
+    @Auth() auth: AuthContext,
+    @Param('id', UuidParamPipe) id: string,
+    @Body(new ZodPipe(tenantFeaturesSchema)) body: TenantFeaturesInput,
+  ): Promise<void> {
+    return this.platform.changeFeatures(auth, id, body);
   }
 
   @Get('plans')

@@ -6,7 +6,12 @@ import {
   sendEInvoiceSchema,
 } from '@on-muhasebe/shared';
 import type { Request } from 'express';
-import { type AppRequest, Public, RequirePermission } from '../../common/access/access.decorator';
+import {
+  type AppRequest,
+  Public,
+  RequireFeature,
+  RequirePermission,
+} from '../../common/access/access.decorator';
 import { type CompanyScope, CurrentCompany } from '../../common/access/company-scope';
 import { AnyOrigin } from '../../common/access/origin.guard';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
@@ -23,12 +28,14 @@ export class EInvoiceController {
 
   @Get('companies/:companyId/einvoices')
   @RequirePermission('company.read')
+  @RequireFeature('einvoice')
   list(@CurrentCompany() scope: CompanyScope): Promise<{ data: EInvoiceSubmission[] }> {
     return this.einvoices.list(scope);
   }
 
   @Post('companies/:companyId/einvoices')
   @RequirePermission('einvoice.send')
+  @RequireFeature('einvoice')
   @HttpCode(202)
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   async send(

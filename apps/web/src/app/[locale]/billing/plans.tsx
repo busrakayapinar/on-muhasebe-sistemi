@@ -148,7 +148,11 @@ function ProviderForm({ html }: { html: string }) {
   useEffect(() => {
     const target = container.current;
     if (!target) return;
-    target.replaceChildren(document.createRange().createContextualFragment(html));
+    const form = document.createRange().createContextualFragment(html);
+    // CSP: satır içi script ancak sayfanın nonce'u ile çalışır.
+    const nonce = document.querySelector<HTMLScriptElement>('script[nonce]')?.nonce;
+    if (nonce) for (const script of form.querySelectorAll('script')) script.nonce = nonce;
+    target.replaceChildren(form);
     return () => target.replaceChildren();
   }, [html]);
   return (

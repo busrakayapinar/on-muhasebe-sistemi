@@ -21,7 +21,9 @@
     "db:migrate": "pnpm --filter @on-muhasebe/api db:migrate",
     "db:test:reset": "node tools/reset-test-db.mjs",
     "test:integration": "pnpm db:test:reset && turbo run build --filter=@on-muhasebe/shared && pnpm --filter @on-muhasebe/api test:integration",
-    "admin:grant": "pnpm --filter @on-muhasebe/api admin:grant"
+    "admin:grant": "pnpm --filter @on-muhasebe/api admin:grant",
+    "admin:reset-mfa": "pnpm --filter @on-muhasebe/api admin:reset-mfa",
+    "rehearsal": "node tools/rehearsal.mjs"
   },
   "devDependencies": {
     "@eslint/js": "9.39.5",
@@ -38,6 +40,12 @@
     "onlyBuiltDependencies": [
       "@swc/core",
       "esbuild"
-    ]
+    ],
+    "overrides": {
+      "eslint-plugin-react-hooks>zod": "4.6.7",
+      "next>postcss": "8.5.35",
+      "@esbuild-kit/core-utils>esbuild": "0.25.12",
+      "@nestjs/cli>glob": "14.0.9"
+    }
   }
 }

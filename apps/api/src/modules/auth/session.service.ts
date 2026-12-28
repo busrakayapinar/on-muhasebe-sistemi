@@ -152,7 +152,12 @@ export class SessionService {
   /** Kullanıcının aktif üyesi olduğu, askıya alınmamış tenant'lar. Bağlam: yalnızca kullanıcı. */
   async activeTenants(tx: Transaction, userId: string) {
     const rows = await tx
-      .select({ id: tenants.id, name: tenants.name, role: roles.code })
+      .select({
+        id: tenants.id,
+        name: tenants.name,
+        disabledFeatures: tenants.disabledFeatures,
+        role: roles.code,
+      })
       .from(tenantMemberships)
       .innerJoin(tenants, eq(tenants.id, tenantMemberships.tenantId))
       .leftJoin(roles, eq(roles.id, tenantMemberships.roleId))
@@ -164,7 +169,7 @@ export class SessionService {
         ),
       )
       .orderBy(tenants.name);
-    return rows.map(({ id, name, role }) => ({ id, name, isOwner: role === 'TENANT_OWNER' }));
+    return rows.map(({ role, ...tenant }) => ({ ...tenant, isOwner: role === 'TENANT_OWNER' }));
   }
 
   async selectTenant(auth: AuthContext, tenantId: string): Promise<void> {

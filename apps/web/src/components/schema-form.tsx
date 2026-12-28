@@ -11,7 +11,7 @@ import {
   type Resolver,
   useForm,
 } from 'react-hook-form';
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 import { ApiRequestError } from '@/lib/api';
 import type tr from '../../messages/tr.json';
 import { ErrorAlert } from './error-alert';
@@ -26,6 +26,8 @@ export interface FormField<T extends FieldValues> {
   label?: Label;
   hint?: Label;
   type?: 'text' | 'email' | 'password' | 'date';
+  /** Onay kutusu: işaretlenince alan bu değeri alır. */
+  checkbox?: { value: string; label: ReactNode };
   autoComplete?: string;
   inputMode?: 'numeric' | 'decimal' | 'text';
   /** Boş bırakılan alan `null` gönderilir. */
@@ -36,7 +38,7 @@ export interface FormField<T extends FieldValues> {
 }
 
 interface Props<T extends FieldValues> {
-  schema: ZodType<T, ZodTypeDef, unknown>;
+  schema: ZodType<T, unknown>;
   fields: readonly FormField<T>[];
   submitLabel: string;
   onSubmit: (values: T) => Promise<unknown>;
@@ -117,10 +119,22 @@ export function SchemaForm<T extends FieldValues>(props: Props<T>) {
         };
         return (
           <div key={field.name} className="space-y-1.5">
-            <label htmlFor={fieldId} className="block text-sm font-medium">
-              {t(field.label ?? (field.name as Label))}
-            </label>
-            {field.options ? (
+            {field.checkbox ? (
+              <label htmlFor={fieldId} className="flex items-start gap-3 text-sm">
+                <input
+                  {...shared}
+                  type="checkbox"
+                  value={field.checkbox.value}
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
+                />
+                <span>{field.checkbox.label}</span>
+              </label>
+            ) : (
+              <label htmlFor={fieldId} className="block text-sm font-medium">
+                {t(field.label ?? (field.name as Label))}
+              </label>
+            )}
+            {field.checkbox ? null : field.options ? (
               <Select {...shared}>
                 {field.options.map((option) => (
                   <option key={option.value} value={option.value}>

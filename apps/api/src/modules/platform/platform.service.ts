@@ -6,6 +6,7 @@ import {
   type PlatformTenantList,
   type PlatformTenantQuery,
   type PlanCode,
+  type TenantFeaturesInput,
   type TenantStatusInput,
   type UpdatePlanInput,
 } from '@on-muhasebe/shared';
@@ -89,6 +90,7 @@ export class PlatformService {
           id: tenant.id,
           name: tenant.name,
           status: tenant.status,
+          disabledFeatures: tenant.disabledFeatures,
           createdAt: tenant.createdAt.toISOString(),
           planCode: subscription.planCode,
           effectivePlanCode: effectivePlan(subscription, new Date()),
@@ -102,24 +104,37 @@ export class PlatformService {
     });
   }
 
-  async changeStatus(auth: AuthContext, id: string, { status }: TenantStatusInput): Promise<void> {
+  changeStatus(auth: AuthContext, id: string, { status }: TenantStatusInput): Promise<void> {
+    return this.changeTenant(auth, id, 'platform.tenant_status_changed', { status });
+  }
+
+  changeFeatures(auth: AuthContext, id: string, input: TenantFeaturesInput): Promise<void> {
+    return this.changeTenant(auth, id, 'platform.tenant_features_changed', input);
+  }
+
+  private async changeTenant(
+    auth: AuthContext,
+    id: string,
+    action: string,
+    values: TenantStatusInput | TenantFeaturesInput,
+  ): Promise<void> {
     await this.asPlatform(auth, async (tx) => {
       await setContext(tx, { userId: auth.userId, tenantId: id, platform: true });
       const [before] = await tx
-        .select({ status: tenants.status })
+        .select({ status: tenants.status, disabledFeatures: tenants.disabledFeatures })
         .from(tenants)
         .where(eq(tenants.id, id))
         .for('update');
       if (!before) throw notFound();
-      await tx.update(tenants).set({ status }).where(eq(tenants.id, id));
+      await tx.update(tenants).set(values).where(eq(tenants.id, id));
       await this.audit.record(tx, {
-        action: 'platform.tenant_status_changed',
+        action,
         entityType: 'tenant',
         entityId: id,
         actorUserId: auth.userId,
         tenantId: id,
         before,
-        after: { status },
+        after: { ...before, ...values },
       });
     });
   }

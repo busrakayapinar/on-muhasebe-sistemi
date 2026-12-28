@@ -43,6 +43,23 @@ describe('parseEnv', () => {
     );
   });
 
+  it('virgüllü listeleri okur, bilinmeyen bölümü ve bozuk adresi reddeder', () => {
+    expect(parseEnv(valid)).toMatchObject({
+      REGISTRATION_ALLOWLIST: [],
+      NEW_TENANT_DISABLED_FEATURES: [],
+    });
+    const lists = {
+      REGISTRATION_ALLOWLIST: 'a@example.test, b@example.test',
+      NEW_TENANT_DISABLED_FEATURES: 'assistant,inbox',
+    };
+    expect(parseEnv({ ...valid, ...lists })).toMatchObject({
+      REGISTRATION_ALLOWLIST: ['a@example.test', 'b@example.test'],
+      NEW_TENANT_DISABLED_FEATURES: ['assistant', 'inbox'],
+    });
+    expect(() => parseEnv({ ...valid, REGISTRATION_ALLOWLIST: 'herkes' })).toThrow('REGISTRATION');
+    expect(() => parseEnv({ ...valid, NEW_TENANT_DISABLED_FEATURES: 'journal' })).toThrow('NEW_');
+  });
+
   it("örnek parolayla production'da başlamaz", () => {
     const env = { ...valid, NODE_ENV: 'production', REDIS_URL: 'redis://:local-only-x@h:6379' };
     expect(() => parseEnv(env)).toThrow('REDIS_URL');

@@ -4,12 +4,14 @@ import { registerSchema } from '@on-muhasebe/shared';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AuthPanel } from '@/components/auth-panel';
+import { useLegalConsent } from '@/components/legal-consent';
 import { SchemaForm } from '@/components/schema-form';
 import { Link } from '@/i18n/navigation';
 import { write } from '@/lib/api';
 
 export default function RegisterPage() {
   const t = useTranslations('Register');
+  const consent = useLegalConsent();
   const [sent, setSent] = useState(false);
   if (sent) return <AuthPanel title={t('sentTitle')} description={t('sentDescription')} />;
   return (
@@ -26,6 +28,7 @@ export default function RegisterPage() {
             autoComplete: 'new-password',
             hint: 'passwordHint',
           },
+          { name: 'legalVersion', checkbox: consent },
         ]}
         submitLabel={t('submit')}
         onSubmit={async (values) => {

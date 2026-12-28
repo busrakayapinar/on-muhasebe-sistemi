@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { AuthPanel } from '@/components/auth-panel';
 import { ErrorAlert } from '@/components/error-alert';
+import { useLegalConsent } from '@/components/legal-consent';
 import { SchemaForm } from '@/components/schema-form';
 import { Loading } from '@/components/states';
 import { Button } from '@/components/ui/button';
@@ -14,12 +15,15 @@ import { write } from '@/lib/api';
 import { useLinkToken } from '@/lib/use-link-token';
 
 const existingSchema = acceptInvitationSchema.pick({ password: true });
-const newSchema = acceptInvitationSchema.pick({ fullName: true, password: true }).required();
+const newSchema = acceptInvitationSchema
+  .pick({ fullName: true, password: true, legalVersion: true })
+  .required();
 
 export default function InvitePage() {
   const t = useTranslations('Invite');
   const roles = useTranslations('Roles');
   const fields = useTranslations('Fields');
+  const consent = useLegalConsent();
   const token = useLinkToken();
   const [done, setDone] = useState(false);
   const preview = useQuery({
@@ -48,7 +52,7 @@ export default function InvitePage() {
   if (!preview.data) return <Loading />;
 
   const { tenantName, companyName, email, role, accountExists } = preview.data;
-  const accept = async (values: { password: string; fullName?: string }) => {
+  const accept = async (values: { password: string; fullName?: string; legalVersion?: string }) => {
     await write('POST', '/auth/invitations/accept', { token, ...values });
     setDone(true);
   };
@@ -86,6 +90,7 @@ export default function InvitePage() {
               autoComplete: 'new-password',
               hint: 'passwordHint',
             },
+            { name: 'legalVersion', checkbox: consent },
           ]}
           submitLabel={t('accept')}
           onSubmit={accept}

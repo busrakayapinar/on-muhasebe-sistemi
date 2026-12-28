@@ -12,7 +12,7 @@ export class HealthController {
   constructor(private readonly health: HealthService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Veritabanı ve Redis bağlantısını kontrol eder' })
+  @ApiOperation({ summary: 'Veritabanı, Redis ve dosya deposu bağlantısını kontrol eder' })
   @ApiOkResponse({
     schema: {
       type: 'object',
@@ -21,8 +21,8 @@ export class HealthController {
         status: { type: 'string', enum: ['ok'] },
         checks: {
           type: 'object',
-          required: ['database', 'redis'],
-          properties: { database: dependency, redis: dependency },
+          required: ['database', 'redis', 'storage'],
+          properties: { database: dependency, redis: dependency, storage: dependency },
         },
       },
     },

@@ -31,6 +31,12 @@ export class AuthMails {
     this.mail.send({ to, subject: 'Zaten bir hesabınız var', text: text + FOOTER });
   }
 
+  registrationClosed(to: string): void {
+    const text =
+      'İlginiz için teşekkürler. Ürün şu anda yalnızca davet edilen pilot işletmelere açık; bu adresle hesap oluşturulmadı.';
+    this.mail.send({ to, subject: 'Kayıtlar henüz açık değil', text: text + FOOTER });
+  }
+
   resetPassword(to: string, token: string): void {
     const text = `Yeni parola belirlemek için 30 dakika içinde bu bağlantıyı kullanın:\n\n${this.link('reset-password', token)}`;
     this.mail.send({ to, subject: 'Parola sıfırlama', text: text + FOOTER });

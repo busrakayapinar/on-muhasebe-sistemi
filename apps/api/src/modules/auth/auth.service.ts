@@ -1,7 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   isMfaSatisfied,
+  LEGAL_VERSION,
   type LoginInput,
   type Me,
   type RegisterInput,
@@ -14,8 +16,10 @@ import type { AuthContext } from '../../common/access/access.decorator';
 import { AuditService } from '../../common/audit/audit.service';
 import { createToken, sha256 } from '../../common/crypto/tokens';
 import { AppException, unauthenticated } from '../../common/errors/app.exception';
+import type { Env } from '../../config/env';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
+  legalAcceptances,
   roles,
   subscriptions,
   tenantMemberships,
@@ -57,12 +61,22 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly sessions: SessionService,
     private readonly mails: AuthMails,
+    private readonly config: ConfigService<Env, true>,
   ) {}
 
   /** Adres kayıtlı olsa da olmasa da yanıt aynıdır; farkı yalnızca posta kutusunun sahibi görür. */
   async register(input: RegisterInput, client: Client): Promise<void> {
     await this.limitMail(input.email, client);
     const passwordHash = await this.passwords.hash(input.password);
+    const allowed = this.config.get('REGISTRATION_ALLOWLIST', { infer: true });
+    if (allowed.length > 0 && !allowed.some((email) => email.toLowerCase() === input.email)) {
+      // Yanıt aynıdır: listede kimlerin olduğu dışarıdan anlaşılmaz.
+      await this.database.withContext({ lookupEmail: input.email }, (tx) =>
+        this.audit.record(tx, { action: 'auth.register_waitlisted', entityType: 'user' }),
+      );
+      this.mails.registrationClosed(input.email);
+      return;
+    }
     const token = await this.database.withContext({ lookupEmail: input.email }, async (tx) => {
       const [existing] = await tx
         .select({ id: users.id, verifiedAt: users.emailVerifiedAt })
@@ -75,10 +89,19 @@ export class AuthService {
       const userId = existing
         ? await this.replaceUnverified(tx, existing.id, input, passwordHash)
         : await this.createOwner(tx, input, passwordHash);
+      await this.acceptLegal(tx, userId);
       return this.issueToken(tx, userId, 'EMAIL_VERIFICATION');
     });
     if (token) this.mails.verifyEmail(input.email, token);
     else this.mails.accountExists(input.email);
+  }
+
+  /** Kabul edilen metin sürümü; aynı sürüm ikinci kez yazılmaz. Bağlamda kullanıcı olmalıdır. */
+  async acceptLegal(tx: Transaction, userId: string): Promise<void> {
+    await tx
+      .insert(legalAcceptances)
+      .values({ userId, version: LEGAL_VERSION })
+      .onConflictDoNothing();
   }
 
   private async createOwner(tx: Transaction, input: RegisterInput, passwordHash: string) {
@@ -89,9 +112,12 @@ export class AuthService {
     if (!user) throw new Error('Kullanıcı oluşturulamadı');
     const tenantId = randomUUID();
     await setContext(tx, { userId: user.id, tenantId });
-    await tx
-      .insert(tenants)
-      .values({ id: tenantId, name: input.tenantName, slug: createSlug(input.tenantName) });
+    await tx.insert(tenants).values({
+      id: tenantId,
+      name: input.tenantName,
+      slug: createSlug(input.tenantName),
+      disabledFeatures: this.config.get('NEW_TENANT_DISABLED_FEATURES', { infer: true }),
+    });
     await tx.insert(subscriptions).values({
       tenantId,
       planCode: 'PRO',

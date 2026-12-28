@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import { meSchema } from '@on-muhasebe/shared';
+import { LEGAL_VERSION, meSchema } from '@on-muhasebe/shared';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { currentStep, totpAt } from '../../src/modules/auth/totp';
@@ -32,6 +32,7 @@ const registration = (email: string, password = PASSWORD) => ({
   password,
   fullName: 'Deneme Kişi',
   tenantName: 'Deneme Ofis',
+  legalVersion: LEGAL_VERSION,
 });
 
 describe('kayıt ve e-posta doğrulama', () => {
@@ -269,6 +270,27 @@ describe('MFA', () => {
     // Platform yöneticiliği hiçbir şirkette ek yetki vermez.
     await enrollMfa(member.browser);
     await member.browser.get(`/companies/${company.id}/members`).then(expectStatus(403));
+  });
+
+  it('MFA sıfırlama iki ayrı kişi ister; oturumları kapatır ve iz bırakır', async () => {
+    const owner = await createOwner(app);
+    const script = resolve(__dirname, '../../scripts/reset-mfa.mjs');
+    const reset = (approver: string) =>
+      execFileSync(
+        process.execPath,
+        [script, owner.email, '--talep', 'D-1', '--dogrulayan', 'Ayşe', '--onaylayan', approver],
+        { stdio: 'pipe' },
+      );
+    expect(() => reset('AYŞE')).toThrow('farklı kişiler');
+    await owner.browser.get('/companies').then(expectStatus(200));
+
+    reset('Mehmet');
+    await owner.browser.get('/companies').then(expectStatus(401));
+    const again = new Browser(app);
+    const login = await again.post('/auth/login', { email: owner.email, password: PASSWORD });
+    expect(login.body).toEqual({ mfaState: 'SETUP_REQUIRED' });
+    const codes = await query({ user: owner.id }, 'SELECT 1 FROM mfa_recovery_codes');
+    expect(codes).toEqual([]);
   });
 
   it('aynı kod ikinci kez kullanılamaz', async () => {

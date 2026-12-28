@@ -120,6 +120,27 @@
       "when": 1798394069420,
       "tag": "0016_banka_kurallari_ve_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798455044237,
+      "tag": "0017_yayin_hazirligi",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798455046538,
+      "tag": "0018_yayin_hazirligi_kurallari",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798455106538,
+      "tag": "0019_sorgu_istatistikleri",
+      "breakpoints": true
     }
   ]
 }

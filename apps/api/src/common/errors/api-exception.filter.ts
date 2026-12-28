@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { ApiError } from '@on-muhasebe/shared';
 import type { Request, Response } from 'express';
+import { report } from '../../infrastructure/error-reporter';
 import { AppException } from './app.exception';
 
 const HTTP_ERRORS: Record<number, readonly [code: string, message: string]> = {
@@ -28,9 +29,11 @@ export class ApiExceptionFilter implements ExceptionFilter {
     const http = host.switchToHttp();
     const response = http.getResponse<Response>();
     const { status, code, message, details } = this.describe(exception);
+    const traceId = String(http.getRequest<Request>().id);
 
     if (status >= 500 && !(exception instanceof AppException)) {
       this.logger.error({ err: exception }, 'Beklenmeyen hata');
+      report(exception, traceId);
     }
     if (response.headersSent) {
       response.end();
@@ -39,7 +42,6 @@ export class ApiExceptionFilter implements ExceptionFilter {
     if (exception instanceof AppException && exception.retryAfterSeconds !== undefined) {
       response.setHeader('Retry-After', String(exception.retryAfterSeconds));
     }
-    const traceId = String(http.getRequest<Request>().id);
     response.status(status).json({ code, message, details, traceId } satisfies ApiError);
   }
 

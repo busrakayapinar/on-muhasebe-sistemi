@@ -22,7 +22,7 @@ export const apiErrorSchema = z
         .object({
           field: z.string(),
           issue: z.string(),
-          meta: z.record(z.unknown()).optional(),
+          meta: z.record(z.string(), z.unknown()).optional(),
         })
         .strict(),
     ),
@@ -35,7 +35,14 @@ const dependencyStatusSchema = z.enum(['up', 'down']);
 export const healthSchema = z
   .object({
     status: z.literal('ok'),
-    checks: z.object({ database: dependencyStatusSchema, redis: dependencyStatusSchema }).strict(),
+    checks: z
+      .object({
+        database: dependencyStatusSchema,
+        redis: dependencyStatusSchema,
+        /** Depo kapalıyken durum yine `ok`tur: belge dışındaki her şey çalışır. */
+        storage: dependencyStatusSchema,
+      })
+      .strict(),
   })
   .strict();
 export type Health = z.infer<typeof healthSchema>;

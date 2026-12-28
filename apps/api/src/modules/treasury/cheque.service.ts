@@ -100,6 +100,7 @@ export class ChequeService implements OnModuleInit, EntrySourceHandler {
     key: string,
     { overrideReason, ...input }: CreateChequeInput,
   ): Promise<Cheque> {
+    await this.assertCard(tx, scope, input.counterpartyId);
     const [cheque] = await tx
       .insert(chequesNotes)
       .values({ ...input, tenantId: scope.tenantId, companyId: scope.companyId })
@@ -341,6 +342,21 @@ export class ChequeService implements OnModuleInit, EntrySourceHandler {
   ): Promise<Side> {
     const code = direction === 'INCOMING' ? RECEIVABLE : PAYABLE;
     return { accountId: await this.ledger.accountByCode(tx, scope, code), counterpartyId };
+  }
+
+  /** Yabancı anahtar hatası (500) yerine anlaşılır yanıt; başka şirketin kartı da "yok"tur. */
+  private async assertCard(tx: Transaction, scope: CompanyScope, id: string): Promise<void> {
+    const [card] = await tx
+      .select({ id: counterparties.id })
+      .from(counterparties)
+      .where(
+        and(
+          eq(counterparties.tenantId, scope.tenantId),
+          eq(counterparties.companyId, scope.companyId),
+          eq(counterparties.id, id),
+        ),
+      );
+    if (!card) throw invalidField('counterpartyId', 'NOT_FOUND', 'Cari kart bulunamadı.');
   }
 
   // --- Kayıt ---

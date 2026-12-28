@@ -1,6 +1,11 @@
 'use client';
 
-import { platformTenantListSchema, type TenantStatusInput } from '@on-muhasebe/shared';
+import {
+  platformTenantListSchema,
+  TENANT_FEATURES,
+  type TenantFeaturesInput,
+  type TenantStatusInput,
+} from '@on-muhasebe/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -33,12 +38,17 @@ export function Tenants() {
       write('PATCH', `/platform/tenants/${id}/status`, body),
     onSettled: () => client.invalidateQueries({ queryKey: PLATFORM_KEY }),
   });
+  const toggle = useMutation({
+    mutationFn: ({ id, ...body }: TenantFeaturesInput & { id: string }) =>
+      write('PATCH', `/platform/tenants/${id}/features`, body),
+    onSettled: () => client.invalidateQueries({ queryKey: PLATFORM_KEY }),
+  });
   if (tenants.isError) return <LoadError onRetry={() => void tenants.refetch()} />;
   if (!tenants.data) return <Loading />;
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{t('privacyNote')}</p>
-      <ErrorAlert error={change.error} />
+      <ErrorAlert error={change.error ?? toggle.error} />
       <Table label={t('tabs.tenants')}>
         <thead>
           <tr>
@@ -47,6 +57,7 @@ export function Tenants() {
             <th className={headCell}>{t('subscription')}</th>
             <th className={numberHead}>{t('ocr')}</th>
             <th className={numberHead}>{t('storage')}</th>
+            <th className={headCell}>{t('features')}</th>
             <th className={headCell}>{t('status')}</th>
           </tr>
         </thead>
@@ -70,6 +81,29 @@ export function Tenants() {
                 {new Intl.NumberFormat(locale).format(tenant.ocrCount)}
               </td>
               <td className={numberCell}>{formatBytes(tenant.storageBytes, locale)}</td>
+              <td className={cell}>
+                <fieldset className="space-y-1" disabled={toggle.isPending}>
+                  <legend className="sr-only">{t('featuresOf', { name: tenant.name })}</legend>
+                  {TENANT_FEATURES.map((feature) => (
+                    <label key={feature} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={!tenant.disabledFeatures.includes(feature)}
+                        onChange={({ target }) =>
+                          toggle.mutate({
+                            id: tenant.id,
+                            disabledFeatures: target.checked
+                              ? tenant.disabledFeatures.filter((item) => item !== feature)
+                              : [...tenant.disabledFeatures, feature],
+                          })
+                        }
+                      />
+                      {t(`featureNames.${feature}`)}
+                    </label>
+                  ))}
+                </fieldset>
+              </td>
               <td className={cell}>
                 {tenant.status === 'ACTIVE' ? (
                   <ConfirmButton

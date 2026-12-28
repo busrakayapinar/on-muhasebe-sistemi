@@ -28,3 +28,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 .claude/settings.local.json
+
+# Yük testinin ürettiği geçici dosyalar
+load/.invoice.b64
+load/.targets.json

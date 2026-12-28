@@ -107,7 +107,8 @@
     "monthlyPrice": "Monthly price, TRY (optional)",
     "monthlyPriceHint": "A plan without a price is not sold. It must match the price at the payment provider.",
     "providerPlanRef": "Provider plan code (optional)",
-    "providerPlanRefHint": "Reference code of the pricing plan in iyzico."
+    "providerPlanRefHint": "Reference code of the pricing plan in iyzico.",
+    "legalVersion": "Legal consent"
   },
   "FieldErrors": {
     "fullName": "Enter your full name.",
@@ -160,7 +161,8 @@
     "userLimit": "Enter a whole number of 1 or more.",
     "monthlyOcrLimit": "Enter a whole number of 1 or more.",
     "storageLimitBytes": "Enter a whole number of 1 or more.",
-    "monthlyPrice": "Enter an amount above zero or leave it empty."
+    "monthlyPrice": "Enter an amount above zero or leave it empty.",
+    "legalVersion": "Accept the terms to continue."
   },
   "Errors": {
     "NETWORK": "The server could not be reached. Check your connection and try again.",
@@ -169,7 +171,7 @@
     "EMAIL_NOT_VERIFIED": "Verify your email address first. We sent you a new link.",
     "LINK_INVALID": "The link is invalid, used or expired.",
     "MFA_CODE_INVALID": "The code is wrong or already used. Wait for a new code and try again.",
-    "RATE_LIMITED": "Too many attempts. Try again in about 15 minutes.",
+    "RATE_LIMITED": "Too many requests. Wait a little and try again; for sign-in attempts the wait is 15 minutes.",
     "COMPANY_ALREADY_EXISTS": "You already have a company with this tax number.",
     "VERSION_CONFLICT": "Someone else changed this record. Refresh the page.",
     "ALREADY_MEMBER": "This person is already a member.",
@@ -241,7 +243,8 @@
     "INBOX_DISABLED": "Collecting documents by email is not turned on.",
     "EINVOICE_UNAVAILABLE": "The e-invoice service is unavailable. Try again later.",
     "EINVOICE_ALREADY_SENT": "This invoice has already been sent.",
-    "EINVOICE_NOT_READY": "Only approved sales invoices with both tax numbers can be sent."
+    "EINVOICE_NOT_READY": "Only approved sales invoices with both tax numbers can be sent.",
+    "FEATURE_DISABLED": "This section is not open for your account yet."
   },
   "Login": {
     "title": "Sign in",
@@ -691,7 +694,8 @@
       "roles": "You decide who can see and approve what."
     },
     "closing": "Create your account and enter your first invoice.",
-    "disclaimer": "A bookkeeping and tracking tool. It does not replace statutory books or tax returns."
+    "disclaimer": "A bookkeeping and tracking tool. It does not replace statutory books or tax returns.",
+    "legal": "Terms of use and privacy notice"
   },
   "Documents": {
     "title": "Income and expenses",
@@ -1342,7 +1346,16 @@
     "price": "Monthly price",
     "edit": "Edit",
     "editPlan": "Edit the {plan} plan",
-    "save": "Save"
+    "save": "Save",
+    "features": "Open sections",
+    "featuresOf": "Open sections for {name}",
+    "featureNames": {
+      "assistant": "Financial assistant",
+      "documentFiles": "Document reading",
+      "inbox": "Documents by email",
+      "reconciliation": "Bank reconciliation",
+      "einvoice": "e-Invoice"
+    }
   },
   "QueueNames": {
     "ocr-read": "Document reading",
@@ -1549,6 +1562,46 @@
       "TOO_LARGE": "The file is larger than 15 MB.",
       "TOO_SMALL": "The image is too small to be a document.",
       "QUOTA_EXCEEDED": "Your plan’s document or storage limit is reached."
+    }
+  },
+  "Legal": {
+    "title": "Terms of use and privacy notice",
+    "version": "Version: {version}",
+    "draft": "This text is a draft awaiting legal review. A lawyer must complete and approve it before launch.",
+    "consent": "I have read the <link>terms of use and privacy notice</link> and accept the terms.",
+    "sections": {
+      "controller": {
+        "title": "Data controller",
+        "body": "The name, address and contact channel of the company providing the service will be added here before launch. You are the controller of your customers’ and vendors’ data; we process it on your behalf."
+      },
+      "data": {
+        "title": "Data we process",
+        "body": "Name, email, session and security records; your company’s financial records; contact, tax and bank details on counterparty cards; documents you upload. Voice questions are not kept after they are converted to text."
+      },
+      "purpose": {
+        "title": "Purpose",
+        "body": "We process data to provide the service, protect your account, run your subscription and meet legal obligations. We do not use it for advertising."
+      },
+      "sharing": {
+        "title": "Sharing",
+        "body": "Document reading and speech recognition run on our own servers; your documents are not sent to an external AI service. The list of hosting, email and payment providers will be added here before launch."
+      },
+      "retention": {
+        "title": "Retention",
+        "body": "Accounting records and documents are kept for the statutory period. Exact periods will be added here after legal and accounting approval. You can export all your data before closing your account."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "You may ask to access, correct or delete your data. Records under a statutory retention duty cannot be deleted early; in that case we tell you why."
+      },
+      "service": {
+        "title": "Scope of the service",
+        "body": "The application is a bookkeeping and tracking tool. It does not replace statutory books, tax returns or professional accounting services."
+      },
+      "responsibility": {
+        "title": "Your responsibility",
+        "body": "You are responsible for checking drafts read from documents before approving them, protecting your password and recovery codes, and being authorised to upload other people’s data."
+      }
     }
   }
 }

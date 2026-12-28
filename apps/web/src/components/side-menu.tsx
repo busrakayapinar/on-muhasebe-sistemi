@@ -18,7 +18,7 @@ import { Link, usePathname, useRouter } from '@/i18n/navigation';
 import { write } from '@/lib/api';
 import { isTenantOwner, useCompanies, useSessionChange } from '@/lib/session';
 import { cn } from '@/lib/utils';
-import { COMPANY_NAV, isCurrent } from './company-nav';
+import { COMPANY_NAV, isClosed, isCurrent } from './company-nav';
 import { LocaleSwitcher } from './locale-switcher';
 import { Select } from './ui/form-controls';
 
@@ -106,7 +106,9 @@ export function SideMenu({ me, onNavigate }: { me: Me; onNavigate?: () => void }
               <ul className="space-y-0.5">
                 {group.items
                   .filter(
-                    ({ key }) => key !== 'import' || hasPermission(company.role, 'import.run'),
+                    (entry) =>
+                      !isClosed(me, entry) &&
+                      (entry.key !== 'import' || hasPermission(company.role, 'import.run')),
                   )
                   .map(({ key, path, icon }) => (
                     <li key={key}>

@@ -91,6 +91,7 @@ describe('panel', () => {
     expect(response.text).not.toMatch(/98765|Defter Ltd|@example\.test/);
     expect(Object.keys(list.data[0] ?? {}).sort()).toEqual([
       'createdAt',
+      'disabledFeatures',
       'effectivePlanCode',
       'id',
       'name',

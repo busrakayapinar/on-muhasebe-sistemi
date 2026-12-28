@@ -53,12 +53,13 @@ Kararsızlıkları ve bağlam kaybını önlemek için proje boyunca aşağıdak
 
 ### Kimlik ve Çok Kiracılı Yapı (Multi-Tenant)
 - `users`: `id, email, password_hash, full_name, email_verified_at, mfa_secret_enc, mfa_enabled, mfa_last_step, is_platform_admin, created_at`
-- `tenants`: `id, name, slug, status, country_code, created_at` (Muhasebe ofisi veya ana şirket grubu)
+- `tenants`: `id, name, slug, status, country_code, disabled_features, created_at` (Muhasebe ofisi veya ana şirket grubu)
 - `tenant_memberships`: `id, tenant_id, user_id, role_id, status`
 - `roles`: `id, code, name, scope (TENANT|COMPANY)` (Sabit sistem rolleri. Yalnızca şirket rolü olan üyede `tenant_memberships.role_id` boş olabilir)
 - `sessions`: `id, user_id, active_tenant_id, token_hash, user_agent, mfa_verified_at, created_at, expires_at, revoked_at`
 - `companies`: `id, tenant_id, legal_name, tax_office, tax_number, base_currency, fiscal_year_start, timezone, version` (Bir tenant altında N şirket — mali müşavirler için kritik)
 - `company_permissions`: `id, tenant_id, user_id, company_id, permission_set`
+- `legal_acceptances`: `user_id, version, accepted_at` (Yalnızca eklenir)
 - `user_tokens`: `id, user_id, purpose (EMAIL_VERIFICATION|PASSWORD_RESET), token_hash, created_at, expires_at, used_at`
 - `mfa_recovery_codes`: `id, user_id, code_hash, used_at`
 - `invitations`: `id, tenant_id, company_id, email, role_code, token_hash, invited_by, created_at, expires_at, accepted_at, revoked_at`

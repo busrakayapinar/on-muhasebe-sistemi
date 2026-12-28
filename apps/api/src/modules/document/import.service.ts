@@ -344,7 +344,7 @@ export class ImportService {
       reader: RowReader,
     ) =>
       | { success: true; data: T }
-      | { success: false; error: { issues: { path: (string | number)[] }[] } }
+      | { success: false; error: { issues: { path: PropertyKey[] }[] } }
       | null,
   ): Checked<T> {
     const items: Parsed<T>[] = [];

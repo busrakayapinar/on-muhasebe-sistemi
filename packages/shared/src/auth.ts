@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { TENANT_FEATURES } from './features';
+import { LEGAL_VERSION } from './legal';
 import { CURRENCIES } from './enums';
 import { taxNumberSchema } from './identifiers';
 import { COMPANY_ROLES, TENANT_ROLES } from './permissions';
@@ -24,6 +26,8 @@ export const registerSchema = z
     tenantName: name(120),
     email: emailSchema,
     password: newPasswordSchema,
+    /** Kullanıcının gördüğü ve kabul ettiği metin sürümü. */
+    legalVersion: z.literal(LEGAL_VERSION),
   })
   .strict();
 export const loginSchema = z
@@ -65,7 +69,13 @@ export const changeMemberStatusSchema = z
   .strict();
 export const invitationTokenSchema = z.object({ token: linkTokenSchema }).strict();
 export const acceptInvitationSchema = z
-  .object({ token: linkTokenSchema, password: newPasswordSchema, fullName: name(120).optional() })
+  .object({
+    token: linkTokenSchema,
+    password: newPasswordSchema,
+    fullName: name(120).optional(),
+    /** Yeni hesapta zorunludur. */
+    legalVersion: z.literal(LEGAL_VERSION).optional(),
+  })
   .strict();
 
 export type RegisterInput = z.infer<typeof registerSchema>;
@@ -102,7 +112,16 @@ export const meSchema = z
     /** Süren, müşteri onaylı destek erişimi (salt okunur). */
     support: z.object({ companyId: uuidSchema, expiresAt: timestampSchema }).strict().nullable(),
     /** MFA adımı tamamlanmadan boş döner. */
-    tenants: z.array(z.object({ id: uuidSchema, name: z.string(), isOwner: z.boolean() }).strict()),
+    tenants: z.array(
+      z
+        .object({
+          id: uuidSchema,
+          name: z.string(),
+          isOwner: z.boolean(),
+          disabledFeatures: z.array(z.enum(TENANT_FEATURES)),
+        })
+        .strict(),
+    ),
   })
   .strict();
 export type Me = z.infer<typeof meSchema>;

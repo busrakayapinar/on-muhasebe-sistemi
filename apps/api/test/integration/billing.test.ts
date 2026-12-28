@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { BillingOverview, Usage } from '@on-muhasebe/shared';
+import { type BillingOverview, LEGAL_VERSION, type Usage } from '@on-muhasebe/shared';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { StorageService } from '../../src/infrastructure/storage/storage.service';
@@ -157,7 +157,12 @@ describe('kota', () => {
       .post(`/companies/${company.id}/invitations`, { email, role: 'ACCOUNTANT' })
       .then(expectStatus(201));
     await endTrial(tenant);
-    const body = { token: lastToken(email), password: PASSWORD, fullName: 'Davetli Kişi' };
+    const body = {
+      token: lastToken(email),
+      password: PASSWORD,
+      fullName: 'Davetli Kişi',
+      legalVersion: LEGAL_VERSION,
+    };
     expect(code(await owner.post('/auth/invitations/accept', body))).toEqual([
       409,
       'QUOTA_EXCEEDED',

@@ -161,7 +161,12 @@ export default async function LandingPage({ params }: Props) {
         {actions}
       </section>
       <footer className="border-t">
-        <p className={`${width} py-6 text-sm text-muted-foreground`}>{t('disclaimer')}</p>
+        <p className={`${width} py-6 text-sm text-muted-foreground`}>
+          {t('disclaimer')}{' '}
+          <Link href="/legal" className="underline underline-offset-4">
+            {t('legal')}
+          </Link>
+        </p>
       </footer>
     </>
   );

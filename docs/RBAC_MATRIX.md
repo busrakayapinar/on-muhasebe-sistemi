@@ -85,6 +85,7 @@
 | Plan satın alma ve iptal (`billing.manage`) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Hesabın bütün verisini indirme (`tenant.export`) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 | Plan kataloğu ve kotalar (`platform.plan.manage`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Hesap bölümlerini açıp kapatma (panel oturumu) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Break-glass erişimi isteme (`platform.break_glass`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
 | Break-glass talebini onaylama/sonlandırma (`break_glass.approve`) | ❌ | ✅ | ❌ | ❌ | ❌ | ❌ |
 
@@ -115,7 +116,7 @@
 
 ## 4. Uygulama Sözleşmesi
 
-Guard sırası: `AuthGuard` → `TenantMembershipGuard` → `PermissionGuard`.
+Guard sırası: IP sınırı → köken (CSRF) → `AuthGuard` → kullanıcı sınırı → `TenantMembershipGuard` → `PermissionGuard`. Hesap için kapatılmış bölüm (`@RequireFeature`) üyelik adımında `403` alır.
 
 1. Oturumdan `user_id` alınır.
 2. Aktif tenant üyeliği veritabanından doğrulanır.

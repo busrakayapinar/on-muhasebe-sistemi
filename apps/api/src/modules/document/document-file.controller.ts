@@ -25,7 +25,11 @@ import {
   saveReviewSchema,
   type UploadTicket,
 } from '@on-muhasebe/shared';
-import { type AppRequest, RequirePermission } from '../../common/access/access.decorator';
+import {
+  type AppRequest,
+  RequireFeature,
+  RequirePermission,
+} from '../../common/access/access.decorator';
 import { type CompanyScope, CurrentCompany } from '../../common/access/company-scope';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
 import { UuidParamPipe } from '../../common/validation/uuid-param.pipe';
@@ -39,6 +43,7 @@ const IdempotencyHeader = () => ApiHeader({ name: 'Idempotency-Key', required: t
 /** Belge yükleme ve OCR inceleme kuyruğu. Onaya kadar deftere hiçbir kayıt yazılmaz (ADR-009). */
 @ApiTags('document-files')
 @Controller('companies/:companyId/document-files')
+@RequireFeature('documentFiles')
 export class DocumentFileController {
   constructor(
     private readonly files: DocumentFileService,

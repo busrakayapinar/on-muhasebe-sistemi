@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { PLAN_CODES, planSchema, SUBSCRIPTION_STATUSES } from './billing';
+import { TENANT_FEATURES } from './features';
 import { moneyStringSchema, uuidSchema } from './schemas';
 
 /** Bu süre işlem yapılmazsa platform paneli yeniden doğrulama kodu ister. */
@@ -77,6 +78,7 @@ export const platformTenantListSchema = z.object({
         id: uuidSchema,
         name: z.string(),
         status: z.enum(TENANT_STATUSES),
+        disabledFeatures: z.array(z.enum(TENANT_FEATURES)),
         createdAt: timestamp,
         planCode: z.enum(PLAN_CODES),
         effectivePlanCode: z.enum(PLAN_CODES),

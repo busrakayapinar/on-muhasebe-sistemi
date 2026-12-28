@@ -27,6 +27,7 @@ import {
   REPORT_TYPES,
   STATEMENT_FORMATS,
   SUBSCRIPTION_STATUSES,
+  TENANT_FEATURES,
   TENANT_EXPORT_STATUSES,
   type ReportQuery,
   type OcrResult,
@@ -107,9 +108,33 @@ export const tenants = pgTable(
       .notNull()
       .default('ACTIVE'),
     countryCode: text('country_code').notNull().default('TR'),
+    /** Yalnızca platform yöneticisi değiştirir (ADR-014). */
+    disabledFeatures: text('disabled_features', { enum: TENANT_FEATURES })
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     createdAt: createdAt(),
   },
-  (t) => [check('tenants_status', sql`${t.status} IN ('ACTIVE', 'SUSPENDED')`)],
+  (t) => [
+    check('tenants_status', sql`${t.status} IN ('ACTIVE', 'SUSPENDED')`),
+    check(
+      'tenants_disabled_features',
+      sql`${t.disabledFeatures} <@ ARRAY[${sql.raw(TENANT_FEATURES.map((value) => `'${value}'`).join(', '))}]::text[]`,
+    ),
+  ],
+);
+
+/** Kullanım koşulları ve aydınlatma metni kabulü. Yalnızca eklenir. */
+export const legalAcceptances = pgTable(
+  'legal_acceptances',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id),
+    version: text('version').notNull(),
+    acceptedAt: time('accepted_at').notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.version] })],
 );
 
 export const tenantMemberships = pgTable(
