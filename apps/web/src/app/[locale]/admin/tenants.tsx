@@ -88,7 +88,7 @@ export function Tenants() {
                     <label key={feature} className="flex items-center gap-2 text-sm">
                       <input
                         type="checkbox"
-                        className="size-4 accent-primary"
+                        className="size-4 shrink-0 accent-primary"
                         checked={!tenant.disabledFeatures.includes(feature)}
                         onChange={({ target }) =>
                           toggle.mutate({

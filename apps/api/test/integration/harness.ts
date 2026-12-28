@@ -97,9 +97,16 @@ export async function registerOwner(app: NestExpressApplication) {
   return { browser, email };
 }
 
+/** İstek yoldayken 30 saniyelik dilim değişirse önceki dilimin kodu geçersiz kalır. */
+async function awayFromStepEnd(marginMs = 3_000): Promise<void> {
+  const left = 30_000 - (Date.now() % 30_000);
+  if (left < marginMs) await new Promise((resolve) => setTimeout(resolve, left));
+}
+
 export async function enrollMfa(browser: Browser) {
   const setup = await browser.post('/auth/mfa/setup').then(expectStatus(200));
   const secret: string = setup.body.secret;
+  await awayFromStepEnd();
   // Bir önceki dilimin kodu; şimdiki dilim sonraki adımda kullanılabilsin.
   const enabled = await browser
     .post('/auth/mfa/enable', { code: totpAt(secret, currentStep() - 1) })
