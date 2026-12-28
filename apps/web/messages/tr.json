@@ -107,7 +107,8 @@
     "monthlyPrice": "Aylık fiyat, TRY (isteğe bağlı)",
     "monthlyPriceHint": "Boş bırakılan plan satılmaz. Ödeme sağlayıcısındaki fiyatla aynı olmalı.",
     "providerPlanRef": "Sağlayıcı plan kodu (isteğe bağlı)",
-    "providerPlanRefHint": "iyzico’daki ödeme planının referans kodu."
+    "providerPlanRefHint": "iyzico’daki ödeme planının referans kodu.",
+    "legalVersion": "Yasal metin onayı"
   },
   "FieldErrors": {
     "fullName": "Adınızı ve soyadınızı yazın.",
@@ -160,7 +161,8 @@
     "userLimit": "1 veya daha büyük bir tam sayı yazın.",
     "monthlyOcrLimit": "1 veya daha büyük bir tam sayı yazın.",
     "storageLimitBytes": "1 veya daha büyük bir tam sayı yazın.",
-    "monthlyPrice": "Sıfırdan büyük bir tutar yazın veya boş bırakın."
+    "monthlyPrice": "Sıfırdan büyük bir tutar yazın veya boş bırakın.",
+    "legalVersion": "Devam etmek için metni onaylayın."
   },
   "Errors": {
     "NETWORK": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
@@ -169,7 +171,7 @@
     "EMAIL_NOT_VERIFIED": "Önce e-posta adresinizi doğrulayın. Yeni bir bağlantı gönderdik.",
     "LINK_INVALID": "Bağlantı geçersiz, kullanılmış veya süresi dolmuş.",
     "MFA_CODE_INVALID": "Kod hatalı veya daha önce kullanılmış. Yeni kodu bekleyip tekrar deneyin.",
-    "RATE_LIMITED": "Çok fazla deneme yapıldı. 15 dakika kadar sonra tekrar deneyin.",
+    "RATE_LIMITED": "Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin; giriş denemelerinde bu süre 15 dakikadır.",
     "COMPANY_ALREADY_EXISTS": "Bu vergi numarasıyla kayıtlı bir şirketiniz var.",
     "VERSION_CONFLICT": "Kayıt başkası tarafından değiştirilmiş. Sayfayı yenileyin.",
     "ALREADY_MEMBER": "Bu kişi zaten üye.",
@@ -241,7 +243,8 @@
     "INBOX_DISABLED": "E-posta ile belge toplama açık değil.",
     "EINVOICE_UNAVAILABLE": "e-Fatura hizmetine şu anda ulaşılamıyor. Biraz sonra tekrar deneyin.",
     "EINVOICE_ALREADY_SENT": "Bu fatura zaten gönderilmiş.",
-    "EINVOICE_NOT_READY": "Yalnızca vergi numaraları tamam olan onaylı satış faturası gönderilebilir."
+    "EINVOICE_NOT_READY": "Yalnızca vergi numaraları tamam olan onaylı satış faturası gönderilebilir.",
+    "FEATURE_DISABLED": "Bu bölüm hesabınız için henüz açılmadı."
   },
   "Login": {
     "title": "Giriş yap",
@@ -691,7 +694,8 @@
       "roles": "Kimin neyi görebileceğini ve onaylayabileceğini siz belirlersiniz."
     },
     "closing": "Hesabınızı açın, ilk faturanızı girin.",
-    "disclaimer": "Ön muhasebe ve takip aracıdır. Resmî defter veya beyanname yerine geçmez."
+    "disclaimer": "Ön muhasebe ve takip aracıdır. Resmî defter veya beyanname yerine geçmez.",
+    "legal": "Kullanım koşulları ve aydınlatma metni"
   },
   "Documents": {
     "title": "Gelir ve gider",
@@ -1342,7 +1346,16 @@
     "price": "Aylık fiyat",
     "edit": "Düzenle",
     "editPlan": "{plan} planını düzenle",
-    "save": "Kaydet"
+    "save": "Kaydet",
+    "features": "Açık bölümler",
+    "featuresOf": "{name} hesabında açık bölümler",
+    "featureNames": {
+      "assistant": "Finansal asistan",
+      "documentFiles": "Belge okuma",
+      "inbox": "E-posta ile belge",
+      "reconciliation": "Banka mutabakatı",
+      "einvoice": "e-Fatura"
+    }
   },
   "QueueNames": {
     "ocr-read": "Belge okuma",
@@ -1549,6 +1562,46 @@
       "TOO_LARGE": "Dosya 15 MB’tan büyük.",
       "TOO_SMALL": "Belge olamayacak kadar küçük bir görsel.",
       "QUOTA_EXCEEDED": "Planınızın belge veya depolama sınırı doldu."
+    }
+  },
+  "Legal": {
+    "title": "Kullanım koşulları ve aydınlatma metni",
+    "version": "Sürüm: {version}",
+    "draft": "Bu metin taslaktır ve hukuki inceleme beklemektedir. Yayına çıkmadan önce bir hukukçu tarafından tamamlanıp onaylanmalıdır.",
+    "consent": "<link>Kullanım koşullarını ve aydınlatma metnini</link> okudum, koşulları kabul ediyorum.",
+    "sections": {
+      "controller": {
+        "title": "Veri sorumlusu",
+        "body": "Hizmeti sunan şirketin unvanı, adresi ve başvuru kanalı yayından önce buraya yazılacaktır. Müşterilerinizin ve tedarikçilerinizin verilerinde veri sorumlusu sizsiniz; biz bu verileri sizin adınıza işleriz."
+      },
+      "data": {
+        "title": "İşlenen veriler",
+        "body": "Ad, e-posta, oturum ve güvenlik kayıtları; şirketinizin finans kayıtları; cari kartlardaki iletişim, vergi ve banka bilgileri; yüklediğiniz belgeler. Sesli sorularınız metne çevrildikten sonra saklanmaz."
+      },
+      "purpose": {
+        "title": "Amaç",
+        "body": "Veriler hizmeti sunmak, hesabınızı korumak, aboneliği yürütmek ve yasal yükümlülükleri yerine getirmek için işlenir. Reklam amacıyla kullanılmaz."
+      },
+      "sharing": {
+        "title": "Aktarım",
+        "body": "Belge okuma ve ses tanıma kendi sunucularımızda çalışır; belgeleriniz dış bir yapay zekâ hizmetine gönderilmez. Barındırma, e-posta ve ödeme hizmeti sağlayıcılarının listesi yayından önce buraya eklenecektir."
+      },
+      "retention": {
+        "title": "Saklama süresi",
+        "body": "Muhasebe kayıtları ve belgeler yasal saklama süresi boyunca tutulur. Kesin süreler hukuk ve mali müşavir onayından sonra buraya yazılacaktır. Hesabınızı kapatmadan önce bütün verinizi dışa aktarabilirsiniz."
+      },
+      "rights": {
+        "title": "Haklarınız",
+        "body": "Verilerinize erişme, düzeltme ve silinmesini isteme haklarınız vardır. Yasal saklama zorunluluğu olan kayıtlar süresi dolmadan silinemez; bu durumda gerekçesi size bildirilir."
+      },
+      "service": {
+        "title": "Hizmetin kapsamı",
+        "body": "Uygulama bir ön muhasebe ve takip aracıdır. Resmî defter, beyanname veya mali müşavirlik hizmetinin yerine geçmez."
+      },
+      "responsibility": {
+        "title": "Sizin sorumluluğunuz",
+        "body": "Belgeden okunan taslakları onaylamadan önce kontrol etmek, parolanızı ve kurtarma kodlarınızı korumak ve başkalarının verisini yüklemeye yetkili olmak sizin sorumluluğunuzdadır."
+      }
     }
   }
 }

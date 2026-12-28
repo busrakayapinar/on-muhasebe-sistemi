@@ -19,3 +19,5 @@ export * from './reporting';
 export * from './schemas';
 export * from './tax';
 export * from './treasury';
+export * from './features';
+export * from './legal';

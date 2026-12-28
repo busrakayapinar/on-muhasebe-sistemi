@@ -1,8 +1,18 @@
-import { BILLING_PROVIDERS, EINVOICE_PROVIDERS } from '@on-muhasebe/shared';
+import { BILLING_PROVIDERS, EINVOICE_PROVIDERS, TENANT_FEATURES } from '@on-muhasebe/shared';
 import { z } from 'zod';
 
 /** `.env` dosyasında boş bırakılan satır, hiç yazılmamış sayılır. */
 const optional = z.preprocess((value) => value || undefined, z.string().min(1).optional());
+
+const list = z
+  .string()
+  .default('')
+  .transform((value) =>
+    value
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean),
+  );
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
@@ -11,6 +21,7 @@ const envSchema = z.object({
   API_HOST: z.string().min(1).default('127.0.0.1'),
   API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   DATABASE_URL: z.string().url().startsWith('postgresql://'),
+  DATABASE_POOL_SIZE: z.coerce.number().int().min(2).max(100).default(10),
   REDIS_URL: z
     .string()
     .url()
@@ -66,6 +77,15 @@ const envSchema = z.object({
   INBOX_WEBHOOK_SECRET: z.preprocess((value) => value || undefined, z.string().min(32).optional()),
   /** `fake` hiçbir yere belge göndermez; yalnızca yerel geliştirme ve testler içindir. */
   EINVOICE_PROVIDER: z.enum(EINVOICE_PROVIDERS).default('disabled'),
+  /** Dakikadaki en çok istek. IP sınırı yalnızca `TRUST_PROXY=true` iken anlamlıdır. */
+  API_RATE_LIMIT_USER: z.coerce.number().int().min(10).default(600),
+  API_RATE_LIMIT_IP: z.coerce.number().int().min(10).default(3000),
+  /** Virgülle ayrılmış adresler. Boşsa kayıt herkese açıktır; doluysa yalnızca bu adresler kaydolur. */
+  REGISTRATION_ALLOWLIST: list.pipe(z.array(z.string().email())),
+  /** Yeni hesapta kapalı başlayan bölümler (kademeli açılış). */
+  NEW_TENANT_DISABLED_FEATURES: list.pipe(z.array(z.enum(TENANT_FEATURES))),
+  /** Boşsa hata bildirimi kapalıdır. */
+  SENTRY_DSN: z.preprocess((value) => value || undefined, z.string().url().optional()),
 });
 
 export type Env = z.infer<typeof envSchema>;

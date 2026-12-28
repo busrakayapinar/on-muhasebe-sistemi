@@ -1,9 +1,11 @@
 import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { TenantFeature } from '@on-muhasebe/shared';
 import {
   ACCESS_RULE,
   type AccessRule,
   type AppRequest,
+  REQUIRED_FEATURE,
 } from '../../common/access/access.decorator';
 import { AppException, unauthenticated } from '../../common/errors/app.exception';
 import { SessionService } from '../auth';
@@ -44,6 +46,13 @@ export class TenantMembershipGuard implements CanActivate {
     const tenant = tenantId ? await this.access.membership(userId, tenantId) : null;
     if (!tenant) {
       throw new AppException(403, 'TENANT_REQUIRED', 'Önce çalışacağınız hesabı seçin.');
+    }
+    const feature = this.reflector.getAllAndOverride<TenantFeature | undefined>(REQUIRED_FEATURE, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
+    if (feature && tenant.disabledFeatures?.includes(feature)) {
+      throw new AppException(403, 'FEATURE_DISABLED', 'Bu bölüm hesabınız için henüz açılmadı.');
     }
     request.tenant = tenant;
     return true;

@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "test:integration": "vitest run --config vitest.integration.config.mts",
-    "admin:grant": "node scripts/grant-platform-admin.mjs"
+    "admin:grant": "node scripts/grant-platform-admin.mjs",
+    "admin:reset-mfa": "node scripts/reset-mfa.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1197.0",
@@ -44,7 +45,7 @@
     "rxjs": "7.8.2",
     "write-excel-file": "4.1.18",
     "yazl": "3.3.1",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.24",

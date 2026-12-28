@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { Health } from '@on-muhasebe/shared';
 import { AppException } from '../../common/errors/app.exception';
 import { DatabaseService } from '../../infrastructure/database/database.service';
+import { StorageService } from '../../infrastructure/storage/storage.service';
 import { RedisService } from '../../infrastructure/redis/redis.service';
 
 const TIMEOUT_MS = 3000;
@@ -13,15 +14,17 @@ export class HealthService {
   constructor(
     private readonly database: DatabaseService,
     private readonly redis: RedisService,
+    private readonly storage: StorageService,
   ) {}
 
   async check(): Promise<Health> {
-    const [database, redis] = await Promise.all([
+    const [database, redis, storage] = await Promise.all([
       this.probe('database', () => this.database.ping()),
       this.probe('redis', () => this.redis.ping()),
+      this.probe('storage', () => this.storage.ping()),
     ]);
-    const checks = { database, redis };
-    const down = Object.entries(checks).filter(([, status]) => status === 'down');
+    // Depo arızası API'yi trafikten çıkarmaz; izleme aracı `storage` alanına bakar.
+    const down = Object.entries({ database, redis }).filter(([, status]) => status === 'down');
     if (down.length > 0) {
       throw new AppException(
         503,
@@ -30,7 +33,7 @@ export class HealthService {
         down.map(([field]) => ({ field, issue: 'DOWN' })),
       );
     }
-    return { status: 'ok', checks };
+    return { status: 'ok', checks: { database, redis, storage } };
   }
 
   private async probe(name: string, ping: () => Promise<void>): Promise<'up' | 'down'> {

@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'chore/**']
   pull_request:
 
 permissions:
@@ -29,6 +29,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Bilinen yüksek ve kritik paket açıkları
+        run: pnpm audit --audit-level high
       - run: pnpm lint
       - run: pnpm type-check
       - run: pnpm test
@@ -84,6 +86,29 @@ jobs:
       # Test aşaması modeli indirmez; modelli görüntüyü "integration" işi derler ve başlatır.
       - run: docker build --target test -t stt-worker-test services/stt-worker
       - run: docker run --rm stt-worker-test
+
+  images:
+    name: Görüntü taraması (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: api, args: '-f apps/api/Dockerfile --target runtime .' }
+          - { name: web, args: '-f apps/web/Dockerfile .' }
+          - { name: postgres, args: '-f docker/backup/Dockerfile .' }
+          - { name: ocr, args: '--target runtime services/ocr-worker' }
+          - { name: stt, args: '--target runtime services/stt-worker' }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - run: docker build -t scan-target ${{ matrix.args }}
+      # Düzeltmesi yayımlanmamış açık derlemeyi durdurmaz; düzeltilebilir olan durdurur.
+      - name: Trivy
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.77.0 \
+            image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress scan-target
 
   secrets:
     name: Gizli bilgi taraması

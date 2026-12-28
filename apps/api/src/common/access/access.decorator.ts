@@ -1,5 +1,5 @@
 import { createParamDecorator, type ExecutionContext, SetMetadata } from '@nestjs/common';
-import type { MfaState, Permission, TenantRole } from '@on-muhasebe/shared';
+import type { MfaState, Permission, TenantFeature, TenantRole } from '@on-muhasebe/shared';
 import type { Request } from 'express';
 import type { TenantScope } from '../../infrastructure/database/tenant-context';
 
@@ -28,6 +28,10 @@ export const TenantMember = () => access({ level: 'tenant' });
 export const RequirePermission = (permission: Permission) =>
   access({ level: 'tenant', permission });
 
+export const REQUIRED_FEATURE = Symbol('required-feature');
+/** Bölüm, hesap için kapatılmışsa uç 403 döner (ADR-014). */
+export const RequireFeature = (feature: TenantFeature) => SetMetadata(REQUIRED_FEATURE, feature);
+
 export interface AuthContext {
   sessionId: string;
   userId: string;
@@ -46,6 +50,7 @@ export interface TenantContext extends TenantScope {
   breakGlassId?: string;
   /** Yalnızca şirket yolunda dolu. */
   baseCurrency?: string;
+  disabledFeatures?: TenantFeature[];
 }
 
 export interface AppRequest extends Request {

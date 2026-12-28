@@ -22,22 +22,25 @@ export const aging: ReportBuilder = async ({ tx, scope, query, text }) => {
       string | null
     >
   >(sql`
-    WITH open_documents AS (
+    WITH paid AS MATERIALIZED (
+      SELECT p.document_id, sum(p.amount) AS amount FROM payment_allocations p
+      JOIN journal_entries pe ON pe.tenant_id = p.tenant_id AND pe.company_id = p.company_id
+        AND pe.id = p.journal_entry_id AND pe.status = 'POSTED' AND pe.transaction_date <= ${asOf}
+      LEFT JOIN cheques_notes c ON pe.source_type = 'CHEQUE' AND c.tenant_id = pe.tenant_id
+        AND c.company_id = pe.company_id AND c.id = pe.source_id
+      WHERE p.tenant_id = ${scope.tenantId} AND p.company_id = ${scope.companyId}
+        AND (c.id IS NULL OR c.status NOT IN ('BOUNCED', 'RETURNED'))
+        AND NOT ${reversed(sql`pe.id`)}
+      GROUP BY p.document_id
+    ), open_documents AS MATERIALIZED (
       SELECT d.counterparty_id, d.direction, ${asOf} - d.due_date AS days,
-        (d.payable_total - coalesce((
-          SELECT sum(p.amount) FROM payment_allocations p
-          JOIN journal_entries pe ON pe.tenant_id = p.tenant_id AND pe.company_id = p.company_id
-            AND pe.id = p.journal_entry_id AND pe.status = 'POSTED' AND pe.transaction_date <= ${asOf}
-          LEFT JOIN cheques_notes c ON pe.source_type = 'CHEQUE' AND c.tenant_id = pe.tenant_id
-            AND c.company_id = pe.company_id AND c.id = pe.source_id
-          WHERE p.tenant_id = d.tenant_id AND p.company_id = d.company_id AND p.document_id = d.id
-            AND (c.id IS NULL OR c.status NOT IN ('BOUNCED', 'RETURNED'))
-            AND NOT ${reversed(sql`pe.id`)}), 0)) * l.exchange_rate AS amount
+        (d.payable_total - coalesce(paid.amount, 0)) * l.exchange_rate AS amount
       FROM financial_documents d
       JOIN journal_entries e ON e.tenant_id = d.tenant_id AND e.company_id = d.company_id
         AND e.id = d.journal_entry_id AND e.status = 'POSTED' AND e.transaction_date <= ${asOf}
       JOIN journal_lines l ON l.tenant_id = e.tenant_id AND l.company_id = e.company_id
         AND l.journal_entry_id = e.id AND l.line_no = 1
+      LEFT JOIN paid ON paid.document_id = d.id
       WHERE d.tenant_id = ${scope.tenantId} AND d.company_id = ${scope.companyId}
         AND d.paid_treasury_account_id IS NULL AND NOT ${reversed(sql`e.id`)}
     )

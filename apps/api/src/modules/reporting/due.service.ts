@@ -48,7 +48,10 @@ export class DueService {
     );
   }
 
-  /** `limit` her bölüm için ayrıdır; toplamlar bütün kayıtları kapsar. */
+  /**
+   * `limit` her bölüm için ayrıdır; toplamlar bütün kayıtları kapsar. Kalan tutar `document_states`
+   * ile aynı kuraldır; ama görünüm her belge için ayrı toplar, burada şirket bir kez taranır.
+   */
   async read(
     tx: Transaction,
     scope: CompanyScope,
@@ -71,19 +74,30 @@ export class DueService {
       bucket_count: number;
       bucket_total: string;
     }>(sql`
-      WITH due AS (
+      WITH paid AS MATERIALIZED (
+        SELECT document_id, sum(amount) AS amount FROM active_allocations
+        WHERE tenant_id = ${scope.tenantId} AND company_id = ${scope.companyId}
+        GROUP BY document_id
+      ), due AS (
         SELECT d.id, d.counterparty_id, coalesce(d.document_no, '') AS reference,
-          NULL::text AS cheque_type, d.due_date, d.currency, s.open_amount, l.exchange_rate,
+          NULL::text AS cheque_type, d.due_date, d.currency,
+          (d.payable_total - coalesce(paid.amount, 0))::numeric(19,4) AS open_amount,
+          l.exchange_rate,
           CASE WHEN d.due_date < ${today}::date THEN 'OVERDUE_' ELSE 'SOON_' END
             || CASE d.direction WHEN 'OUTGOING' THEN 'RECEIVABLE' ELSE 'PAYABLE' END AS bucket
         FROM financial_documents d
-        JOIN document_states s ON s.tenant_id = d.tenant_id AND s.company_id = d.company_id
-          AND s.document_id = d.id
+        JOIN journal_entries e ON e.tenant_id = d.tenant_id AND e.company_id = d.company_id
+          AND e.id = d.journal_entry_id AND e.status = 'POSTED'
+        LEFT JOIN paid ON paid.document_id = d.id
         JOIN journal_lines l ON l.tenant_id = d.tenant_id AND l.company_id = d.company_id
           AND l.journal_entry_id = d.journal_entry_id AND l.line_no = 1
         WHERE d.tenant_id = ${scope.tenantId} AND d.company_id = ${scope.companyId}
           AND d.due_date <= ${today}::date + ${horizon.documents}::int
-          AND s.status = 'POSTED' AND s.open_amount > 0
+          AND d.paid_treasury_account_id IS NULL
+          AND d.payable_total - coalesce(paid.amount, 0) > 0
+          AND NOT EXISTS (SELECT 1 FROM journal_entries r WHERE r.tenant_id = d.tenant_id
+            AND r.company_id = d.company_id AND r.reversal_of_id = d.journal_entry_id
+            AND r.status = 'POSTED')
         UNION ALL
         SELECT c.id, c.counterparty_id, c.serial_no, c.type, c.due_date, c.currency, c.amount,
           l.exchange_rate, 'CHEQUE_' || c.direction

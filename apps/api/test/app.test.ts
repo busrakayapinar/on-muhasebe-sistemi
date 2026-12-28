@@ -8,6 +8,7 @@ import { Public } from '../src/common/access/access.decorator';
 import { configureApp } from '../src/configure-app';
 import { DatabaseService } from '../src/infrastructure/database/database.service';
 import { RedisService } from '../src/infrastructure/redis/redis.service';
+import { StorageService } from '../src/infrastructure/storage/storage.service';
 import { OcrResultConsumer } from '../src/modules/document/ocr-result.consumer';
 import { ReportExportConsumer } from '../src/modules/reporting/reports/report-export.consumer';
 import { TenantExportConsumer } from '../src/modules/tenant-export/tenant-export.consumer';
@@ -26,7 +27,7 @@ class BoomController {
   }
 }
 
-const ping = { database: vi.fn(), redis: vi.fn() };
+const ping = { database: vi.fn(), redis: vi.fn(), storage: vi.fn() };
 let app: NestExpressApplication;
 
 beforeAll(async () => {
@@ -52,6 +53,8 @@ beforeAll(async () => {
     .useValue({ ping: ping.database })
     .overrideProvider(RedisService)
     .useValue({ ping: ping.redis })
+    .overrideProvider(StorageService)
+    .useValue({ ping: ping.storage })
     .overrideProvider(OcrResultConsumer)
     .useValue({})
     .overrideProvider(ReportExportConsumer)
@@ -67,6 +70,7 @@ beforeAll(async () => {
 beforeEach(() => {
   ping.database.mockReset().mockResolvedValue(undefined);
   ping.redis.mockReset().mockResolvedValue(undefined);
+  ping.storage.mockReset().mockResolvedValue(undefined);
 });
 
 afterAll(async () => {
@@ -77,8 +81,18 @@ afterAll(async () => {
 describe('GET /api/v1/health', () => {
   it('her şey çalışırken 200 döner', async () => {
     const response = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
-    expect(healthSchema.parse(response.body).checks).toEqual({ database: 'up', redis: 'up' });
+    expect(healthSchema.parse(response.body).checks).toEqual({
+      database: 'up',
+      redis: 'up',
+      storage: 'up',
+    });
     expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('depo kapalıyken 200 döner ama durumu bildirir', async () => {
+    ping.storage.mockRejectedValue(new Error('kapalı'));
+    const response = await request(app.getHttpServer()).get('/api/v1/health').expect(200);
+    expect(response.body.checks.storage).toBe('down');
   });
 
   it.each(['database', 'redis'] as const)(

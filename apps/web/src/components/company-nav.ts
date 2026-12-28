@@ -1,3 +1,4 @@
+import type { Me, TenantFeature } from '@on-muhasebe/shared';
 import {
   ArrowLeftRight,
   BookOpenText,
@@ -44,6 +45,8 @@ interface Item {
     | 'settings';
   path: string;
   icon: LucideIcon;
+  /** Hesap için kapatılabilen bölüm. */
+  feature?: TenantFeature;
 }
 interface Group {
   key: 'daily' | 'cards' | 'accounting' | null;
@@ -56,18 +59,18 @@ export const COMPANY_NAV: readonly Group[] = [
     key: null,
     items: [
       { key: 'dashboard', path: '', icon: LayoutDashboard },
-      { key: 'assistant', path: '/assistant', icon: MessageCircleQuestion },
+      { key: 'assistant', path: '/assistant', icon: MessageCircleQuestion, feature: 'assistant' },
     ],
   },
   {
     key: 'daily',
     items: [
       { key: 'documents', path: '/documents', icon: ReceiptText },
-      { key: 'documentFiles', path: '/document-files', icon: ScanText },
-      { key: 'inbox', path: '/inbox', icon: Mail },
+      { key: 'documentFiles', path: '/document-files', icon: ScanText, feature: 'documentFiles' },
+      { key: 'inbox', path: '/inbox', icon: Mail, feature: 'inbox' },
       { key: 'payments', path: '/payments', icon: ArrowLeftRight },
-      { key: 'reconciliation', path: '/reconciliation', icon: Combine },
-      { key: 'bankRules', path: '/bank-rules', icon: WandSparkles },
+      { key: 'reconciliation', path: '/reconciliation', icon: Combine, feature: 'reconciliation' },
+      { key: 'bankRules', path: '/bank-rules', icon: WandSparkles, feature: 'reconciliation' },
       { key: 'due', path: '/due', icon: CalendarClock },
       { key: 'import', path: '/import', icon: FileSpreadsheet },
     ],
@@ -97,4 +100,10 @@ export const COMPANY_NAV: readonly Group[] = [
 export function isCurrent(pathname: string, base: string, path: string): boolean {
   const href = `${base}${path}`;
   return path === '' ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** Etkin hesapta kapalı olan bölümler. Yalnızca ekran içindir; erişimi sunucu denetler. */
+export function isClosed(me: Me, { feature }: Item): boolean {
+  const tenant = me.tenants.find(({ id }) => id === me.activeTenantId);
+  return Boolean(feature && tenant?.disabledFeatures.includes(feature));
 }

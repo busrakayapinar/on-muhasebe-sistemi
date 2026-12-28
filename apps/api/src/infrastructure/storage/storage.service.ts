@@ -2,6 +2,7 @@ import { type Readable, Transform } from 'node:stream';
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadBucketCommand,
   NoSuchKey,
   PutObjectCommand,
   S3Client,
@@ -37,6 +38,10 @@ export class StorageService implements OnApplicationShutdown {
         secretAccessKey: config.get('S3_SECRET_ACCESS_KEY', { infer: true }),
       },
     });
+  }
+
+  async ping(): Promise<void> {
+    await this.client.send(new HeadBucketCommand({ Bucket: this.bucket }));
   }
 
   /** Boyut ve tür imzaya girer: farklı boyutta veya türde yükleme depo tarafından reddedilir. */

@@ -19,8 +19,11 @@ export class DatabaseService implements OnApplicationShutdown {
   constructor(config: ConfigService<Env, true>) {
     this.pool = new Pool({
       connectionString: config.get('DATABASE_URL', { infer: true }),
+      max: config.get('DATABASE_POOL_SIZE', { infer: true }),
       connectionTimeoutMillis: 2000,
       query_timeout: 10_000,
+      // Kısa sorgularda JIT derlemesi sorgunun kendisinden uzun sürüyor (yaşlandırma: 2,3 sn'nin 1,9'u).
+      options: '-c jit=off',
     });
     // Dinleyici olmazsa boştaki bağlantının kopması süreci çökertir.
     this.pool.on('error', (err) => this.logger.error({ err }, 'Veritabanı bağlantısı koptu'));

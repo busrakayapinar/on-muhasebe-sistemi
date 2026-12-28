@@ -11,7 +11,7 @@ import {
   type TranscriptQuery,
   transcriptQuerySchema,
 } from '@on-muhasebe/shared';
-import { RequirePermission } from '../../common/access/access.decorator';
+import { RequireFeature, RequirePermission } from '../../common/access/access.decorator';
 import { type CompanyScope, CurrentCompany } from '../../common/access/company-scope';
 import { AuditExempt } from '../../common/audit/audit-log.interceptor';
 import { AppException } from '../../common/errors/app.exception';
@@ -31,6 +31,7 @@ const MAX_RECORDINGS = 40;
  */
 @ApiTags('assistant')
 @Controller('companies/:companyId/assistant')
+@RequireFeature('assistant')
 export class AssistantController {
   constructor(
     private readonly assistant: AssistantService,

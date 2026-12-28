@@ -2,7 +2,12 @@ import { Controller, Get, HttpCode, Post, Req } from '@nestjs/common';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import type { InboxAddress, InboxOverview } from '@on-muhasebe/shared';
 import type { Request } from 'express';
-import { type AppRequest, Public, RequirePermission } from '../../common/access/access.decorator';
+import {
+  type AppRequest,
+  Public,
+  RequireFeature,
+  RequirePermission,
+} from '../../common/access/access.decorator';
 import { type CompanyScope, CurrentCompany } from '../../common/access/company-scope';
 import { AnyOrigin } from '../../common/access/origin.guard';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
@@ -18,12 +23,14 @@ export class InboxController {
 
   @Get('companies/:companyId/inbox')
   @RequirePermission('document.read')
+  @RequireFeature('inbox')
   overview(@CurrentCompany() scope: CompanyScope): Promise<InboxOverview> {
     return this.inbox.overview(scope);
   }
 
   @Post('companies/:companyId/inbox/address')
   @RequirePermission('inbox.manage')
+  @RequireFeature('inbox')
   @ApiHeader({ name: 'Idempotency-Key', required: true })
   renew(@Req() request: AppRequest, @CurrentCompany() scope: CompanyScope): Promise<InboxAddress> {
     return this.idempotency.execute(request, scope, (tx) => this.inbox.renewAddress(tx, scope));

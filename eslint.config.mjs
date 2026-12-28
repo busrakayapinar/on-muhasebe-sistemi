@@ -19,6 +19,11 @@ export default tseslint.config(
     },
   },
   {
+    files: ['load/scenario.js'],
+    // k6'nın kendi genel değişkenleri.
+    languageOptions: { globals: { open: 'readonly', __ENV: 'readonly', __VU: 'readonly' } },
+  },
+  {
     files: ['apps/api/src/**/*.ts'],
     plugins: { local: { rules: { 'module-boundaries': moduleBoundaries } } },
     rules: { 'local/module-boundaries': 'error' },

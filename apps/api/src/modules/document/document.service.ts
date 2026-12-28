@@ -35,6 +35,7 @@ import {
   paymentAllocations,
   taxRates,
 } from '../../infrastructure/database/schema';
+import { remembered } from '../../infrastructure/database/read-memory';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import {
   type EntryRow,
@@ -113,9 +114,24 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
         : undefined,
     );
     return this.database.withTenantContext(scope, async (tx) => {
-      const rows = await this.select(tx, scope, where)
-        .orderBy(desc(financialDocuments.documentDate), desc(financialDocuments.id))
-        .limit(query.limit + 1);
+      const order = [desc(financialDocuments.documentDate), desc(financialDocuments.id)];
+      const limit = query.limit + 1;
+      // Durum süzülmüyorsa sayfa önce tarih indeksinden seçilir; yoksa PostgreSQL şirketin bütün
+      // belgelerinin durumunu hesaplayıp sonra sıralar.
+      const page = state
+        ? where
+        : inArray(
+            financialDocuments.id,
+            tx
+              .select({ id: financialDocuments.id })
+              .from(financialDocuments)
+              .where(and(this.own(scope), where))
+              .orderBy(...order)
+              .limit(limit),
+          );
+      const rows = await this.select(tx, scope, page)
+        .orderBy(...order)
+        .limit(limit);
       return this.cursors.page(rows.map(toSummary), query.limit, filter, (last) => [
         last.documentDate,
         last.id,
@@ -486,17 +502,20 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
 
   /** Aynı carinin eş zamanlı belge girişleri sıraya girer; mükerrer denetimi böyle güvenlidir. */
   private async lockCard(tx: Transaction, scope: CompanyScope, id: string) {
-    const [card] = await tx
-      .select()
-      .from(counterparties)
-      .where(
-        and(
-          eq(counterparties.tenantId, scope.tenantId),
-          eq(counterparties.companyId, scope.companyId),
-          eq(counterparties.id, id),
-        ),
-      )
-      .for('no key update');
+    // Kilit işlem bitene kadar sürer; hatırlanan kart bu sırada değişemez.
+    const [card] = await remembered(tx, ['lockCard', scope.companyId, id], async () =>
+      tx
+        .select()
+        .from(counterparties)
+        .where(
+          and(
+            eq(counterparties.tenantId, scope.tenantId),
+            eq(counterparties.companyId, scope.companyId),
+            eq(counterparties.id, id),
+          ),
+        )
+        .for('no key update'),
+    );
     if (!card) throw invalidField('counterpartyId', 'NOT_FOUND', 'Cari kart bulunamadı.');
     if (!card.isActive) {
       throw invalidField('counterpartyId', 'INACTIVE', 'Pasif cari kartla belge girilemez.');
@@ -554,7 +573,9 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
     { documentDate, lines }: CreateDocumentInput,
   ): Promise<(TaxRate | null)[]> {
     if (lines.every(({ taxCode }) => taxCode === null)) return lines.map(() => null);
-    const rates = await this.taxes.find(tx, scope, documentDate);
+    const rates = await remembered(tx, ['taxRates', scope.companyId, documentDate], () =>
+      this.taxes.find(tx, scope, documentDate),
+    );
     return lines.map(({ taxCode }, index) => {
       if (taxCode === null) return null;
       const rate = rates.find(({ code }) => code === taxCode);
@@ -574,19 +595,19 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
     scope: CompanyScope,
     { direction, lines }: CreateDocumentInput,
   ): Promise<void> {
-    const rows = await tx
-      .select({ id: accounts.id, code: accounts.code, type: accounts.type })
-      .from(accounts)
-      .where(
-        and(
-          eq(accounts.tenantId, scope.tenantId),
-          eq(accounts.companyId, scope.companyId),
-          inArray(
-            accounts.id,
-            lines.map(({ accountId }) => accountId),
+    const ids = [...new Set(lines.map(({ accountId }) => accountId))].sort();
+    const rows = await remembered(tx, ['documentAccounts', scope.companyId, ids], async () =>
+      tx
+        .select({ id: accounts.id, code: accounts.code, type: accounts.type })
+        .from(accounts)
+        .where(
+          and(
+            eq(accounts.tenantId, scope.tenantId),
+            eq(accounts.companyId, scope.companyId),
+            inArray(accounts.id, ids),
           ),
         ),
-      );
+    );
     lines.forEach(({ accountId }, index) => {
       const account = rows.find(({ id }) => id === accountId);
       if (!account || !isDocumentAccount(direction, account)) {
@@ -620,7 +641,11 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
     return line;
   }
 
-  /** Belgenin carisine, borcu kapatan yönde yazılmış ve henüz eşleşmemiş onaylı hareketler. */
+  /**
+   * Belgenin carisine, borcu kapatan yönde yazılmış ve henüz eşleşmemiş onaylı hareketler. Kural
+   * veritabanındaki `allocatable_amount` ile aynıdır; o her hareket için ayrı çalıştığından binlerce
+   * hareketi olan caride saniyeler sürer, burada cari bir kez toplanır.
+   */
   private async matchable(
     tx: Transaction,
     scope: CompanyScope,
@@ -634,34 +659,45 @@ export class DocumentService implements OnModuleInit, EntrySourceHandler {
       description: string;
       available: string;
     }>(sql`
-      SELECT e.id, e.transaction_date::text, e.description, e.available::text FROM (
-        SELECT e.id, e.transaction_date, e.description,
-          allocatable_amount(e.id, d) - coalesce((
-            SELECT sum(a.amount) FROM active_allocations a
-            JOIN financial_documents o ON o.id = a.document_id
-            WHERE a.tenant_id = e.tenant_id AND a.company_id = e.company_id
-              AND a.journal_entry_id = e.id AND o.direction = d.direction
-              AND o.counterparty_id = d.counterparty_id AND o.currency = d.currency), 0) AS available
-        FROM financial_documents d
-        JOIN journal_entries e ON e.tenant_id = d.tenant_id AND e.company_id = d.company_id
-        LEFT JOIN cheques_notes c ON e.source_type = 'CHEQUE' AND c.tenant_id = e.tenant_id
-          AND c.company_id = e.company_id AND c.id = e.source_id
-        WHERE d.tenant_id = ${scope.tenantId} AND d.company_id = ${scope.companyId}
-          AND d.id = ${document.id}
-          AND e.status = 'POSTED' AND e.source_type NOT IN ('DOCUMENT', 'REVERSAL')
-          AND (c.id IS NULL OR c.status NOT IN ('BOUNCED', 'RETURNED'))
-          ${entryId ? sql`AND e.id = ${entryId}` : sql``}
-          AND e.id IN (SELECT l.journal_entry_id FROM journal_lines l
-                       WHERE l.tenant_id = d.tenant_id AND l.company_id = d.company_id
-                         AND l.counterparty_id = d.counterparty_id)
-          AND NOT EXISTS (SELECT 1 FROM journal_entries r
-                          WHERE r.tenant_id = e.tenant_id AND r.company_id = e.company_id
-                            AND r.reversal_of_id = e.id AND r.status = 'POSTED')
-          AND NOT EXISTS (SELECT 1 FROM payment_allocations p
-                          WHERE p.tenant_id = e.tenant_id AND p.company_id = e.company_id
-                            AND p.document_id = d.id AND p.journal_entry_id = e.id)
-      ) e
-      WHERE e.available > 0
+      WITH moved AS MATERIALIZED (
+        SELECT l.journal_entry_id AS id,
+          sum(${document.direction === 'OUTGOING' ? sql`l.credit` : sql`l.debit`}) AS amount
+        FROM journal_lines l
+        JOIN accounts a ON a.tenant_id = l.tenant_id AND a.company_id = l.company_id
+          AND a.id = l.account_id
+        WHERE l.tenant_id = ${scope.tenantId} AND l.company_id = ${scope.companyId}
+          AND l.counterparty_id = ${document.counterpartyId} AND l.currency = ${document.currency}
+          AND split_part(a.code, '.', 1) = ${document.direction === 'OUTGOING' ? '120' : '320'}
+          ${entryId ? sql`AND l.journal_entry_id = ${entryId}` : sql``}
+        GROUP BY l.journal_entry_id
+      ), used AS MATERIALIZED (
+        SELECT a.journal_entry_id AS id, sum(a.amount) AS amount
+        FROM active_allocations a
+        JOIN financial_documents o ON o.tenant_id = a.tenant_id AND o.company_id = a.company_id
+          AND o.id = a.document_id
+        WHERE a.tenant_id = ${scope.tenantId} AND a.company_id = ${scope.companyId}
+          AND o.counterparty_id = ${document.counterpartyId}
+          AND o.direction = ${document.direction} AND o.currency = ${document.currency}
+        GROUP BY a.journal_entry_id
+      ), free AS MATERIALIZED (
+        SELECT m.id, m.amount - coalesce(u.amount, 0) AS available
+        FROM moved m LEFT JOIN used u ON u.id = m.id
+        WHERE m.amount - coalesce(u.amount, 0) > 0
+      )
+      SELECT e.id, e.transaction_date::text, e.description, f.available::text
+      FROM free f
+      JOIN journal_entries e ON e.tenant_id = ${scope.tenantId}
+        AND e.company_id = ${scope.companyId} AND e.id = f.id
+      LEFT JOIN cheques_notes c ON e.source_type = 'CHEQUE' AND c.tenant_id = e.tenant_id
+        AND c.company_id = e.company_id AND c.id = e.source_id
+      WHERE e.status = 'POSTED' AND e.source_type NOT IN ('DOCUMENT', 'REVERSAL')
+        AND (c.id IS NULL OR c.status NOT IN ('BOUNCED', 'RETURNED'))
+        AND NOT EXISTS (SELECT 1 FROM journal_entries r
+                        WHERE r.tenant_id = e.tenant_id AND r.company_id = e.company_id
+                          AND r.reversal_of_id = e.id AND r.status = 'POSTED')
+        AND NOT EXISTS (SELECT 1 FROM payment_allocations p
+                        WHERE p.tenant_id = e.tenant_id AND p.company_id = e.company_id
+                          AND p.document_id = ${document.id} AND p.journal_entry_id = e.id)
       ORDER BY e.transaction_date DESC, e.id DESC
       LIMIT ${MAX_MATCHABLE}`);
     return rows.map((row) => ({

@@ -77,6 +77,8 @@ Yerelde `BILLING_PROVIDER=fake` ile abonelik akışı para hareketi olmadan dene
 
 E-posta ile belge toplama, `INBOX_DOMAIN` ve `INBOX_WEBHOOK_SECRET` birlikte verilince açılır. Posta sağlayıcısının göndereceği imzalı bildirimin biçimi ADR-013'tedir. `EINVOICE_PROVIDER=fake` hiçbir yere belge göndermez.
 
+Belge, asistan, banka mutabakatı gibi bölümler `/admin` → Hesaplar ekranından hesap bazında açılıp kapatılır.
+
 Projeyi güncelledikten sonra `.env.example` dosyasındaki yeni satırları `.env` dosyanıza ekleyin.
 
 Servisleri durdurmak için `docker compose down` yeterlidir; veriler korunur.
@@ -98,6 +100,20 @@ services/ocr-worker/.venv/Scripts/python -m pip install -r services/ocr-worker/r
 services/ocr-worker/.venv/Scripts/python -m pytest services/ocr-worker
 ```
 
+## Yayın
+
+Kurulum, izleme, yedek ve olay müdahalesi: [canlıya alma rehberi](docs/runbooks/canliya-alma.md). Ölçülen süreler: [tatbikat kayıtları](docs/runbooks/tatbikat-kayitlari.md). Diğer rehberler `docs/runbooks/` altındadır.
+
+Yayın kurulumunun geçici bir kopyası bu bilgisayarda denenebilir (geliştirme verisine dokunmaz):
+
+```powershell
+node tools/rehearsal.mjs up
+node tools/rehearsal.mjs seed
+node tools/rehearsal.mjs load
+node tools/rehearsal.mjs drill
+node tools/rehearsal.mjs down
+```
+
 ## Kod Yapısı
 
 ```text
@@ -105,5 +121,7 @@ apps/web               Next.js arayüzü
 apps/api               NestJS API; modüller yalnızca index.ts üzerinden birbirine erişir
 packages/shared        Ortak Zod şemaları, para yardımcıları, sabitler
 services/ocr-worker    Python belge servisi
-docker/                Yerel servislerin kurulum betikleri
+docker/                Servislerin kurulum betikleri, Caddy ve yedekleme
+load/                  Yük testi senaryosu ve verisi
+tools/rehearsal.mjs    Yayın provası: kurulum, yük testi, geri yükleme tatbikatı
 ```

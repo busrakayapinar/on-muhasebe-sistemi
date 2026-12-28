@@ -10,7 +10,7 @@ import {
   type InboxRejection,
   MAX_DOCUMENT_BYTES,
 } from '@on-muhasebe/shared';
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { CompanyScope } from '../../common/access/company-scope';
 import { AuditService } from '../../common/audit/audit.service';
 import { SecretsService } from '../../common/crypto/secrets.service';
@@ -317,6 +317,7 @@ export class InboxService {
             eq(companies.tenantId, tenantId),
             eq(companies.id, companyId),
             eq(tenants.status, 'ACTIVE'),
+            sql`NOT ('inbox' = ANY(${tenants.disabledFeatures}))`,
           ),
         ),
     );

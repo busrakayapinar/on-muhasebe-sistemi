@@ -1,0 +1,279 @@
+# Tek sunuculu yayın kurulumu (docs/runbooks/canliya-alma.md).
+#   docker compose -f docker-compose.prod.yml --env-file <güvenli yer>/production.env up -d --wait
+# Ayar listesi: docker/production.env.example. Parolalar bu dosyaya yazılmaz.
+name: on-muhasebe-prod
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ['no-new-privileges:true']
+  logging: &logging
+    driver: json-file
+    options: { max-size: 20m, max-file: '5' }
+
+x-backup: &backup-env
+  PGBACKREST_STANZA: main
+  PGBACKREST_PG1_PATH: /var/lib/postgresql/data
+  PGBACKREST_PG1_USER: postgres
+  PGBACKREST_REPO1_TYPE: s3
+  PGBACKREST_REPO1_PATH: /on-muhasebe
+  PGBACKREST_REPO1_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:?}
+  PGBACKREST_REPO1_S3_REGION: ${BACKUP_S3_REGION:?}
+  PGBACKREST_REPO1_S3_BUCKET: ${BACKUP_S3_BUCKET:?}
+  PGBACKREST_REPO1_S3_KEY: ${BACKUP_S3_KEY:?}
+  PGBACKREST_REPO1_S3_KEY_SECRET: ${BACKUP_S3_KEY_SECRET:?}
+  PGBACKREST_REPO1_S3_URI_STYLE: path
+  # Yedek, sunucudan çıkmadan şifrelenir. Bu parola kaybolursa yedek açılamaz.
+  PGBACKREST_REPO1_CIPHER_TYPE: aes-256-cbc
+  PGBACKREST_REPO1_CIPHER_PASS: ${BACKUP_CIPHER_PASS:?}
+  PGBACKREST_REPO1_RETENTION_FULL: ${BACKUP_KEEP_FULL:-5}
+  PGBACKREST_REPO1_BLOCK: y
+  PGBACKREST_REPO1_BUNDLE: y
+  PGBACKREST_COMPRESS_TYPE: zst
+  PGBACKREST_PROCESS_MAX: '4'
+  PGBACKREST_START_FAST: y
+  PGBACKREST_LOG_LEVEL_FILE: 'off'
+  PGBACKREST_LOG_LEVEL_CONSOLE: warn
+
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?}
+    ports: ['${HTTP_PORT:-80}:80', '${HTTPS_PORT:-443}:443']
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ['no-new-privileges:true']
+    networks: [edge]
+    depends_on:
+      web: { condition: service_healthy }
+      api: { condition: service_healthy }
+    logging: *logging
+
+  web:
+    <<: *hardening
+    image: ${IMAGE_PREFIX:-on-muhasebe}-web:${IMAGE_TAG:-latest}
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    environment:
+      WEB_ORIGIN: ${WEB_ORIGIN:?}
+      S3_ENDPOINT: ${S3_ENDPOINT:?}
+    tmpfs: [/tmp, '/srv/apps/web/.next/cache:uid=1000,gid=1000']
+    networks: [edge]
+    healthcheck: &node-health
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/icon.svg').then((r) => process.exit(r.ok ? 0: 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  api:
+    <<: *hardening
+    image: ${IMAGE_PREFIX:-on-muhasebe}-api:${IMAGE_TAG:-latest}
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      API_RATE_LIMIT_USER: ${API_RATE_LIMIT_USER:-600}
+      API_RATE_LIMIT_IP: ${API_RATE_LIMIT_IP:-3000}
+      # Caddy tek giriş noktasıdır; istemci adresini yalnızca o yazar.
+      TRUST_PROXY: 'true'
+      WEB_ORIGIN: ${WEB_ORIGIN:?}
+      DATABASE_URL: postgresql://app_user:${APP_USER_PASSWORD:?}@postgres:5432/on_muhasebe
+      # Kopya başına; toplamı PostgreSQL'in bağlantı sınırının (100) altında kalmalı.
+      DATABASE_POOL_SIZE: ${DATABASE_POOL_SIZE:-10}
+      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?}
+      S3_ENDPOINT: ${S3_ENDPOINT:?}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:?}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+      STT_URL: http://stt-worker:8000
+      SMTP_URL: ${SMTP_URL:?}
+      MAIL_FROM: ${MAIL_FROM:?}
+      BILLING_PROVIDER: ${BILLING_PROVIDER:-disabled}
+      IYZICO_BASE_URL: ${IYZICO_BASE_URL:-https://api.iyzipay.com}
+      IYZICO_API_KEY: ${IYZICO_API_KEY:-}
+      IYZICO_SECRET_KEY: ${IYZICO_SECRET_KEY:-}
+      IYZICO_MERCHANT_ID: ${IYZICO_MERCHANT_ID:-}
+      INBOX_DOMAIN: ${INBOX_DOMAIN:-}
+      INBOX_WEBHOOK_SECRET: ${INBOX_WEBHOOK_SECRET:-}
+      EINVOICE_PROVIDER: ${EINVOICE_PROVIDER:-disabled}
+      REGISTRATION_ALLOWLIST: ${REGISTRATION_ALLOWLIST:-}
+      NEW_TENANT_DISABLED_FEATURES: ${NEW_TENANT_DISABLED_FEATURES:-}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+    # Node tek çekirdek kullanır; tek kopya 100 eş zamanlı kullanıcıda doyuyor (yük testi).
+    deploy: { replicas: '${API_REPLICAS:-2}' }
+    tmpfs: [/tmp]
+    networks: [edge, data]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      <<: *node-health
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3001/api/v1/health').then((r) => process.exit(r.ok ? 0: 1), () => process.exit(1))"
+
+  # Her yayında bir kez çalışır. Tablo sahibinin parolasını yalnızca bu kapsayıcı görür.
+  migrate:
+    image: ${IMAGE_PREFIX:-on-muhasebe}-api:${IMAGE_TAG:-latest}
+    build: { context: ., dockerfile: apps/api/Dockerfile, target: runtime }
+    command: [node, scripts/migrate.mjs]
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://app_migrator:${APP_MIGRATOR_PASSWORD:?}@postgres:5432/on_muhasebe
+    restart: 'no'
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    image: ${IMAGE_PREFIX:-on-muhasebe}-postgres:${IMAGE_TAG:-latest}
+    build: { context: ., dockerfile: docker/backup/Dockerfile }
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_command=pgbackrest archive-push %p
+      # Az işlem olsa da WAL en geç 5 dakikada arşive gider: RPO hedefi 15 dakika.
+      - -c
+      - archive_timeout=300
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-1GB}
+      - -c
+      - effective_cache_size=${POSTGRES_CACHE_SIZE:-3GB}
+      - -c
+      - log_min_duration_statement=1000
+      # Yavaş sorgunun parametreleri (tutar, vergi numarası) loga yazılmaz.
+      - -c
+      - log_parameter_max_length=0
+    environment:
+      <<: *backup-env
+      POSTGRES_DB: on_muhasebe
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_MIGRATOR_PASSWORD: ${APP_MIGRATOR_PASSWORD:?}
+      APP_USER_PASSWORD: ${APP_USER_PASSWORD:?}
+    shm_size: 256m
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - postgres-socket:/var/run/postgresql
+      - ./docker/postgres/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    networks: [data, egress]
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'postgres', '-d', 'on_muhasebe']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    logging: *logging
+
+  backup:
+    image: ${IMAGE_PREFIX:-on-muhasebe}-postgres:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    user: postgres
+    entrypoint: [/usr/local/bin/backup-loop.sh]
+    environment:
+      <<: *backup-env
+      BACKUP_HOUR: ${BACKUP_HOUR:-02}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - postgres-socket:/var/run/postgresql
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    networks: [egress]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      # 26 saatten eski yedek "unhealthy" görünür; izleme aracı bunu alarma çevirir.
+      test: ['CMD-SHELL', 'test -n "$$(find /tmp/last-backup -mmin -1560 2>/dev/null)"']
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10m
+      start_interval: 5s
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?}
+      - --appendonly
+      - 'yes'
+      - --maxmemory-policy
+      - noeviction
+    volumes: [redis-data:/data]
+    networks: [data]
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+
+  ocr-worker:
+    <<: *hardening
+    image: ${IMAGE_PREFIX:-on-muhasebe}-ocr:${IMAGE_TAG:-latest}
+    build: { context: ./services/ocr-worker, target: runtime }
+    environment:
+      REDIS_URL: redis://:${REDIS_PASSWORD:?}@redis:6379
+      S3_ENDPOINT: ${S3_ENDPOINT:?}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_BUCKET: ${S3_BUCKET:?}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?}
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    pids_limit: 128
+    deploy: { replicas: '${OCR_REPLICAS:-2}' }
+    networks: [data, egress]
+    depends_on:
+      redis: { condition: service_healthy }
+    healthcheck: &python-health
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)
+      interval: 10s
+      timeout: 4s
+      retries: 20
+
+  stt-worker:
+    <<: *hardening
+    image: ${IMAGE_PREFIX:-on-muhasebe}-stt:${IMAGE_TAG:-latest}
+    build: { context: ./services/stt-worker, target: runtime }
+    mem_limit: 2g
+    pids_limit: 128
+    # İnternete çıkışı olmayan ağ: ses kaydı bu sunucudan ayrılamaz.
+    networks: [data]
+    healthcheck: *python-health
+
+networks:
+  edge:
+  egress:
+  data:
+    internal: true
+
+volumes:
+  caddy-data:
+  postgres-data:
+  postgres-socket:
+  redis-data:

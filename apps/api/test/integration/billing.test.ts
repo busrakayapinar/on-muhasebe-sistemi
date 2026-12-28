@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { BillingOverview, Usage } from '@on-muhasebe/shared';
+import { type BillingOverview, LEGAL_VERSION, type Usage } from '@on-muhasebe/shared';
 import request, { type Response } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { StorageService } from '../../src/infrastructure/storage/storage.service';
@@ -8,7 +8,6 @@ import { BillingProviders } from '../../src/modules/billing/billing.provider';
 import type { BillingEvent } from '../../src/modules/billing/providers/provider';
 import {
   addMember,
-  asOwnerRole,
   type Browser,
   createApp,
   createCompany,
@@ -17,6 +16,7 @@ import {
   expectStatus,
   lastToken,
   newEmail,
+  openPlansForSale,
   PASSWORD,
   query,
 } from './harness';
@@ -32,12 +32,7 @@ const stored: string[] = [];
 
 beforeAll(async () => {
   app = await createApp();
-  await asOwnerRole({}, [
-    ['ALTER TABLE plans NO FORCE ROW LEVEL SECURITY'],
-    [`UPDATE plans SET monthly_price = 750 WHERE code = 'PRO'`],
-    [`UPDATE plans SET monthly_price = 2500 WHERE code = 'ACCOUNTANT_OFFICE'`],
-    ['ALTER TABLE plans FORCE ROW LEVEL SECURITY'],
-  ]);
+  await openPlansForSale();
 });
 afterAll(async () => {
   const storage = app.get(StorageService, { strict: false });
@@ -157,7 +152,12 @@ describe('kota', () => {
       .post(`/companies/${company.id}/invitations`, { email, role: 'ACCOUNTANT' })
       .then(expectStatus(201));
     await endTrial(tenant);
-    const body = { token: lastToken(email), password: PASSWORD, fullName: 'Davetli Kişi' };
+    const body = {
+      token: lastToken(email),
+      password: PASSWORD,
+      fullName: 'Davetli Kişi',
+      legalVersion: LEGAL_VERSION,
+    };
     expect(code(await owner.post('/auth/invitations/accept', body))).toEqual([
       409,
       'QUOTA_EXCEEDED',

@@ -47,12 +47,17 @@ export function configureApp(app: NestExpressApplication, options: { docs: boole
     else next();
   });
   const metrics = app.get(MetricsService);
-  app.use((_req: Request, res: Response, next: NextFunction) => {
+  app.use((req: Request, res: Response, next: NextFunction) => {
     res.once('finish', () => {
       metrics.count('requests');
       if (res.statusCode >= 500) metrics.count('serverErrors');
     });
     res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    // JSON yanıtı tarayıcıda sayfa olarak açılsa bile hiçbir şey çalıştıramaz.
+    if (req.path.startsWith('/api/v1')) {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
+    }
     next();
   });
   app.setGlobalPrefix('api/v1');

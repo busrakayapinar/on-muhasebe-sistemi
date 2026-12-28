@@ -22,7 +22,7 @@ export class CompanyAccess {
   async membership(userId: string, tenantId: string): Promise<TenantContext | null> {
     const [row] = await this.database.withTenantContext({ userId, tenantId }, (tx) =>
       tx
-        .select({ role: roles.code })
+        .select({ role: roles.code, disabledFeatures: tenants.disabledFeatures })
         .from(tenantMemberships)
         .innerJoin(tenants, eq(tenants.id, tenantMemberships.tenantId))
         .leftJoin(roles, eq(roles.id, tenantMemberships.roleId))
@@ -36,7 +36,12 @@ export class CompanyAccess {
         ),
     );
     if (!row) return null;
-    return { userId, tenantId, role: row.role === 'TENANT_OWNER' ? 'TENANT_OWNER' : null };
+    return {
+      userId,
+      tenantId,
+      role: row.role === 'TENANT_OWNER' ? 'TENANT_OWNER' : null,
+      disabledFeatures: row.disabledFeatures,
+    };
   }
 
   async company(tenant: TenantContext, companyId: string): Promise<CompanyScope | null> {

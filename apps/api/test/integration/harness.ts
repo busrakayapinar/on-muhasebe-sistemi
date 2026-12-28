@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
-import type { Company, CompanyRole } from '@on-muhasebe/shared';
+import { type Company, type CompanyRole, LEGAL_VERSION } from '@on-muhasebe/shared';
 import { Client as PgClient } from 'pg';
 import request, { type Response } from 'supertest';
 import { configureApp } from '../../src/configure-app';
@@ -88,6 +88,7 @@ export async function registerOwner(app: NestExpressApplication) {
       password: PASSWORD,
       fullName: 'Deneme Kişi',
       tenantName: 'Işık Ofis',
+      legalVersion: LEGAL_VERSION,
     })
     .then(expectStatus(202));
   await browser
@@ -96,9 +97,16 @@ export async function registerOwner(app: NestExpressApplication) {
   return { browser, email };
 }
 
+/** İstek yoldayken 30 saniyelik dilim değişirse önceki dilimin kodu geçersiz kalır. */
+async function awayFromStepEnd(marginMs = 3_000): Promise<void> {
+  const left = 30_000 - (Date.now() % 30_000);
+  if (left < marginMs) await new Promise((resolve) => setTimeout(resolve, left));
+}
+
 export async function enrollMfa(browser: Browser) {
   const setup = await browser.post('/auth/mfa/setup').then(expectStatus(200));
   const secret: string = setup.body.secret;
+  await awayFromStepEnd();
   // Bir önceki dilimin kodu; şimdiki dilim sonraki adımda kullanılabilsin.
   const enabled = await browser
     .post('/auth/mfa/enable', { code: totpAt(secret, currentStep() - 1) })
@@ -135,6 +143,7 @@ export async function addMember(
       token: lastToken(email),
       password: PASSWORD,
       fullName: 'Davetli Kişi',
+      legalVersion: LEGAL_VERSION,
     })
     .then(expectStatus(204));
   await browser.post('/auth/login', { email, password: PASSWORD }).then(expectStatus(200));
@@ -214,3 +223,12 @@ export const endTrial = (tenant: string) =>
     { tenant },
     `UPDATE subscriptions SET period_start = now() - interval '31 days', period_end = now() - interval '1 day'`,
   );
+
+/** Planlar fiyatsız kurulur; satın almayı deneyen her dosya fiyatı kendisi girer. */
+export const openPlansForSale = () =>
+  asOwnerRole({}, [
+    ['ALTER TABLE plans NO FORCE ROW LEVEL SECURITY'],
+    [`UPDATE plans SET monthly_price = 750 WHERE code = 'PRO'`],
+    [`UPDATE plans SET monthly_price = 2500 WHERE code = 'ACCOUNTANT_OFFICE'`],
+    ['ALTER TABLE plans FORCE ROW LEVEL SECURITY'],
+  ]);

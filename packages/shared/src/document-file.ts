@@ -280,7 +280,7 @@ export const documentFileSchema = z
     /** OCR'ın ilk önerisi; değiştirilen alanın uyarısı bununla karşılaştırılıp kaldırılır. */
     suggested: reviewFieldsSchema.nullable(),
     /** Alan yolu → güven skoru. */
-    confidences: z.record(confidenceSchema),
+    confidences: z.record(z.string(), confidenceSchema),
     warnings: z.array(z.enum(OCR_WARNINGS)),
     duplicates: z.array(duplicateSchema),
     corrections: z.array(

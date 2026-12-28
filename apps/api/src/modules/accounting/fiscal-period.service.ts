@@ -11,6 +11,7 @@ import { AuditService } from '../../common/audit/audit.service';
 import { AppException } from '../../common/errors/app.exception';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { fiscalPeriods } from '../../infrastructure/database/schema';
+import { remembered } from '../../infrastructure/database/read-memory';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import { periodClosed } from './journal.errors';
 
@@ -43,12 +44,15 @@ export class FiscalPeriodService {
     overrideReason: string | null,
   ): Promise<string | null> {
     const [year, month] = date.split('-').map(Number) as [number, number];
-    await this.ensure(tx, scope, year, [month]);
-    const [period] = await tx
-      .select()
-      .from(fiscalPeriods)
-      .where(this.months(scope, year, [month]))
-      .for('share');
+    // Paylaşımlı kilit işlem bitene kadar sürer; hatırlanan dönem bu sırada kapatılamaz.
+    const [period] = await remembered(tx, ['period', scope.companyId, year, month], async () => {
+      await this.ensure(tx, scope, year, [month]);
+      return tx
+        .select()
+        .from(fiscalPeriods)
+        .where(this.months(scope, year, [month]))
+        .for('share');
+    });
     if (!period) throw new Error('Dönem satırı bulunamadı');
     if (period.status === 'OPEN') return null;
     const canOverride = scope.role !== null && hasPermission(scope.role, 'period.override');

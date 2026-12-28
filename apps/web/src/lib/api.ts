@@ -1,5 +1,5 @@
 import { type ApiError, apiErrorSchema } from '@on-muhasebe/shared';
-import type { ZodType, ZodTypeDef } from 'zod';
+import type { ZodType } from 'zod';
 
 export class ApiRequestError extends Error {
   constructor(
@@ -74,7 +74,7 @@ function parse(response: Response, text: string): unknown {
   throw new ApiRequestError(code, message, details, true);
 }
 
-export async function read<T>(path: string, schema: ZodType<T, ZodTypeDef, unknown>): Promise<T> {
+export async function read<T>(path: string, schema: ZodType<T, unknown>): Promise<T> {
   return schema.parse(await send('GET', path));
 }
 
@@ -82,18 +82,14 @@ export async function write<T = void>(
   method: Exclude<Method, 'GET'>,
   path: string,
   body?: unknown,
-  schema?: ZodType<T, ZodTypeDef, unknown>,
+  schema?: ZodType<T, unknown>,
 ): Promise<T> {
   const data = await send(method, path, body);
   return schema ? schema.parse(data) : (undefined as T);
 }
 
 /** Yalnızca okunan dosya; kayıt oluşturmaz, bu yüzden istek kimliği taşımaz. */
-export async function upload<T>(
-  path: string,
-  file: File,
-  schema: ZodType<T, ZodTypeDef, unknown>,
-): Promise<T> {
+export async function upload<T>(path: string, file: File, schema: ZodType<T, unknown>): Promise<T> {
   const body = new FormData();
   body.append('file', file);
   return schema.parse(await request(path, { method: 'POST', body }));
@@ -103,7 +99,7 @@ export async function upload<T>(
 export async function sendAudio<T>(
   path: string,
   audio: Blob,
-  schema: ZodType<T, ZodTypeDef, unknown>,
+  schema: ZodType<T, unknown>,
 ): Promise<T> {
   // "audio/webm;codecs=opus" → "audio/webm"
   const headers = { 'Content-Type': audio.type.split(';')[0] || 'audio/webm' };

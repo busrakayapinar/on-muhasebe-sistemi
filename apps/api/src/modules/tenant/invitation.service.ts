@@ -207,6 +207,11 @@ export class InvitationService {
         { field: 'fullName', issue: 'REQUIRED' },
       ]);
     }
+    if (!verified && !input.legalVersion) {
+      throw new AppException(400, 'VALIDATION_FAILED', 'Kullanım koşullarını kabul edin.', [
+        { field: 'legalVersion', issue: 'REQUIRED' },
+      ]);
+    }
     const passwordHash = verified ? null : await this.passwords.hash(input.password);
 
     await this.database.withContext({ lookupTokenHash }, async (tx) => {
@@ -245,6 +250,7 @@ export class InvitationService {
           .set({ passwordHash, fullName, emailVerifiedAt: new Date() })
           .where(eq(users.id, userId));
       }
+      if (!verified) await this.auth.acceptLegal(tx, userId);
       await this.grant(tx, row, userId);
       await this.audit.record(tx, {
         action: 'invitation.accepted',

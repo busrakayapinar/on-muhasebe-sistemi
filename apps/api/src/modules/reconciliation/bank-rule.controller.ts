@@ -14,7 +14,11 @@ import {
   type UpdateBankRuleInput,
   updateBankRuleSchema,
 } from '@on-muhasebe/shared';
-import { type AppRequest, RequirePermission } from '../../common/access/access.decorator';
+import {
+  type AppRequest,
+  RequireFeature,
+  RequirePermission,
+} from '../../common/access/access.decorator';
 import { type CompanyScope, CurrentCompany } from '../../common/access/company-scope';
 import { AuditExempt } from '../../common/audit/audit-log.interceptor';
 import { IdempotencyService } from '../../common/idempotency/idempotency.service';
@@ -26,6 +30,7 @@ const IdempotencyHeader = () => ApiHeader({ name: 'Idempotency-Key', required: t
 
 @ApiTags('bank-rules')
 @Controller('companies/:companyId')
+@RequireFeature('reconciliation')
 export class BankRuleController {
   constructor(
     private readonly rules: BankRuleService,

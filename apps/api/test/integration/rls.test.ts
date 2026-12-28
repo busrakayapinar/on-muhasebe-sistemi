@@ -131,6 +131,7 @@ async function createTenant() {
        VALUES ($1, 'PASSWORD_RESET', $2, now() + interval '1 day')`,
       [user, randomUUID()],
     );
+    await db.query(`INSERT INTO legal_acceptances (user_id, version) VALUES ($1, 'x')`, [user]);
     await db.query(`INSERT INTO mfa_recovery_codes (user_id, code_hash) VALUES ($1, 'x')`, [user]);
   });
   return { user, email, tenant, companies, session };
@@ -156,7 +157,7 @@ const TENANT_TABLES = [
   'tenant_exports',
 ];
 const COMPANY_TABLES = ['company_permissions', 'invitations', 'audit_logs', 'break_glass_sessions'];
-const USER_TABLES = ['sessions', 'user_tokens', 'mfa_recovery_codes'];
+const USER_TABLES = ['sessions', 'user_tokens', 'mfa_recovery_codes', 'legal_acceptances'];
 const DENIED = /row-level security|permission denied/;
 
 beforeAll(async () => {

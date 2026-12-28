@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { Company } from '@on-muhasebe/shared';
+import { type Company, LEGAL_VERSION } from '@on-muhasebe/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   addMember,
@@ -176,6 +176,7 @@ describe('yetki', () => {
         token: lastToken(email),
         password: PASSWORD,
         fullName: 'Ortak',
+        legalVersion: LEGAL_VERSION,
       })
       .then(expectStatus(204));
     // Davetle gelen sahip için de MFA zorunludur.

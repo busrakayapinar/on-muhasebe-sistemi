@@ -7,6 +7,8 @@ const apiUrl = process.env.API_INTERNAL_URL ?? 'http://127.0.0.1:3001';
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Docker görüntüsü yalnızca gereken dosyaları taşır (apps/web/Dockerfile).
+  ...(process.env.NEXT_OUTPUT === 'standalone' ? { output: 'standalone' } : {}),
   outputFileTracingRoot: path.join(__dirname, '../..'),
   // Lint, kök yapılandırmayla `pnpm lint` adımında ayrıca çalışır.
   eslint: { ignoreDuringBuilds: true },
@@ -20,6 +22,8 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'X-Frame-Options', value: 'DENY' },
+          // Tarayıcı bu başlığı HTTP'de yok sayar; yerel geliştirmeyi etkilemez.
+          { key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           // Mikrofonu yalnızca kendi sayfamız (sesli soru) isteyebilir.
           { key: 'Permissions-Policy', value: 'microphone=(self), camera=(), geolocation=()' },

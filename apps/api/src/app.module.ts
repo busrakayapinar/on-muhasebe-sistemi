@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { OriginGuard } from './common/access/origin.guard';
+import { ApiLimit, IpRateLimitGuard, UserRateLimitGuard } from './common/access/rate-limit.guard';
 import { AuditLogInterceptor } from './common/audit/audit-log.interceptor';
 import { createHttpLoggerOptions } from './common/logging/logger.options';
 import { type Env, parseEnv } from './config/env';
@@ -55,9 +56,12 @@ import { TreasuryModule } from './modules/treasury';
     HealthModule,
   ],
   providers: [
-    // Sıra önemlidir: köken → oturum/MFA → tenant üyeliği → izin (RBAC_MATRIX Bölüm 4).
+    ApiLimit,
+    // Sıra önemlidir: IP sınırı → köken → oturum/MFA → kullanıcı sınırı → tenant üyeliği → izin (RBAC_MATRIX Bölüm 4).
+    { provide: APP_GUARD, useClass: IpRateLimitGuard },
     { provide: APP_GUARD, useClass: OriginGuard },
     { provide: APP_GUARD, useExisting: AuthGuard },
+    { provide: APP_GUARD, useClass: UserRateLimitGuard },
     { provide: APP_GUARD, useExisting: TenantMembershipGuard },
     { provide: APP_GUARD, useExisting: PermissionGuard },
     { provide: APP_INTERCEPTOR, useClass: AuditLogInterceptor },

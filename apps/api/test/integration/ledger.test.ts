@@ -212,7 +212,7 @@ describe('onaylı fiş değişmez', () => {
 
   it(
     'tablo sahibi (migration rolü) bile onaylı fişi değiştiremez',
-    { timeout: 40_000 },
+    { timeout: 100_000 },
     async () => {
       await l.posted(simple());
       const client = new Client({ connectionString: process.env.MIGRATION_DATABASE_URL });
@@ -229,7 +229,8 @@ describe('onaylı fiş değişmez', () => {
           await expect(client.query(statement), statement).rejects.toThrow('Onaylı fiş');
         }
         // TRUNCATE bütün tabloyu kilitler. Paralel çalışan dosyalardaki uzun kaydı beklerken diğer
-        // okumaları da bekletmesin diye kısa sürede vazgeçip yeniden dener.
+        // okumaları da bekletmesin diye kısa sürede vazgeçip yeniden dener; toplam süre, en büyük
+        // dosyayı tek işlemde aktaran testin sınırından (60 sn) uzundur.
         await client.query(`SET lock_timeout = '100ms'`);
         const truncate = () =>
           client.query('TRUNCATE journal_lines').then(
@@ -237,7 +238,7 @@ describe('onaylı fiş değişmez', () => {
             (error: Error) => error.message,
           );
         await expect
-          .poll(truncate, { timeout: 30_000, interval: 200 })
+          .poll(truncate, { timeout: 90_000, interval: 200 })
           .toContain('Yevmiye toplu silinemez');
       } finally {
         await client.end();
