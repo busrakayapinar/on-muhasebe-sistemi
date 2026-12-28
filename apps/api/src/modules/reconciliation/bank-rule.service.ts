@@ -246,13 +246,33 @@ export class BankRuleService {
           eq(accounts.companyId, scope.companyId),
           eq(accounts.id, accountId),
         ),
-      );
+      )
+      // Aynı anda bu hesap alt hesaba bölünüyorsa sonucu beklenir.
+      .for('key share');
     if (!account) throw invalidField('accountId', 'NOT_FOUND', 'Hesap bulunamadı.');
     if (!account.isActive || !isDocumentAccount(direction, account)) {
       throw invalidField(
         'accountId',
         'NOT_ALLOWED',
         `${account.code} hesabı bu yöndeki harekette kullanılamaz.`,
+      );
+    }
+    const [child] = await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(
+        and(
+          eq(accounts.tenantId, scope.tenantId),
+          eq(accounts.companyId, scope.companyId),
+          eq(accounts.parentId, accountId),
+        ),
+      )
+      .limit(1);
+    if (child) {
+      throw invalidField(
+        'accountId',
+        'HAS_SUB_ACCOUNTS',
+        `${account.code} hesabının alt hesapları var; birini seçin.`,
       );
     }
     if (taxCode === null) return;

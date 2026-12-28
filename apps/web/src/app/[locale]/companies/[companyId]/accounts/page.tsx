@@ -1,15 +1,25 @@
 'use client';
 
-import { type Account, accountListSchema, type Company, hasPermission } from '@on-muhasebe/shared';
+import {
+  type Account,
+  accountListSchema,
+  accountSchema,
+  canHaveSubAccounts,
+  type Company,
+  createSubAccountSchema,
+  hasPermission,
+} from '@on-muhasebe/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { CompanyScreen } from '@/components/company-screen';
 import { ErrorAlert } from '@/components/error-alert';
+import { SchemaForm } from '@/components/schema-form';
 import { EmptyState, LoadError, Loading } from '@/components/states';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/form-controls';
+import { Dialog } from '@/components/ui/dialog';
+import { Alert, Input } from '@/components/ui/form-controls';
 import { type AccountNode, buildTree, filterTree, groupIds } from '@/lib/account-tree';
 import { read, write } from '@/lib/api';
 
@@ -30,12 +40,53 @@ function Accounts({ company }: { company: Company }) {
     mutationFn: () => write('POST', `${path}/load-defaults`),
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
   });
+  const [adding, setAdding] = useState(false);
+  const [created, setCreated] = useState<Account>();
+  const parents = (accounts.data ?? []).filter(
+    (account) => account.isActive && canHaveSubAccounts(account),
+  );
   return (
     <section className="space-y-4">
-      <div>
-        <h1 className="page-title">{t('title')}</h1>
-        <p className="mt-1 text-muted-foreground">{t('description')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="page-title">{t('title')}</h1>
+          <p className="mt-1 text-muted-foreground">{t('description')}</p>
+        </div>
+        {parents.length > 0 && hasPermission(company.role, 'account.manage') && (
+          <Button onClick={() => setAdding(true)}>
+            <Plus aria-hidden />
+            {t('add')}
+          </Button>
+        )}
       </div>
+      {created && (
+        <Alert tone="success">{t('created', { code: created.code, name: created.name })}</Alert>
+      )}
+      {adding && (
+        <Dialog title={t('add')} onClose={() => setAdding(false)}>
+          <p className="text-sm text-muted-foreground">{t('addHint')}</p>
+          <SchemaForm
+            schema={createSubAccountSchema}
+            defaultValues={{ parentId: parents[0]?.id ?? '', name: '' }}
+            fields={[
+              {
+                name: 'parentId',
+                options: parents.map(({ id, code, name }) => ({
+                  value: id,
+                  label: `${code} ${name}`,
+                })),
+              },
+              { name: 'name', label: 'accountName' },
+            ]}
+            submitLabel={t('create')}
+            onSubmit={async (values) => {
+              setCreated(await write('POST', path, values, accountSchema));
+              setAdding(false);
+              await client.invalidateQueries({ queryKey: key });
+            }}
+          />
+        </Dialog>
+      )}
       {accounts.isError ? (
         <LoadError onRetry={() => void accounts.refetch()} />
       ) : !accounts.data ? (

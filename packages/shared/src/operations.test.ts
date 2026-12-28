@@ -4,6 +4,7 @@ import {
   createDocumentSchema,
   createPaymentSchema,
   importRequestSchema,
+  canHaveSubAccounts,
   isDocumentAccount,
   parseImportAmount,
   parseImportDate,
@@ -85,6 +86,20 @@ describe('belge şeması', () => {
     expect(isDocumentAccount('INCOMING', { code: '771', type: 'EXPENSE' })).toBe(false);
     expect(isDocumentAccount('INCOMING', { code: '255', type: 'ASSET' })).toBe(true);
     expect(isDocumentAccount('INCOMING', { code: '120', type: 'ASSET' })).toBe(false);
+  });
+
+  it('yalnızca belge kategorisi olan ana hesap alt hesaba bölünür', () => {
+    const allowed = (code: string, type: 'ASSET' | 'EXPENSE' | 'LIABILITY' | 'REVENUE') =>
+      canHaveSubAccounts({ code, type });
+    expect([allowed('770', 'EXPENSE'), allowed('600', 'REVENUE'), allowed('153', 'ASSET')]).toEqual(
+      [true, true, true],
+    );
+    // Sistem bu hesapların kendisine yazar.
+    for (const code of ['100', '102', '120', '191']) expect(allowed(code, 'ASSET')).toBe(false);
+    for (const code of ['320', '391']) expect(allowed(code, 'LIABILITY')).toBe(false);
+    expect([allowed('646', 'REVENUE'), allowed('656', 'EXPENSE')]).toEqual([false, false]);
+    // Grup ve alt hesabın altına inilmez.
+    expect([allowed('77', 'EXPENSE'), allowed('770.01', 'EXPENSE')]).toEqual([false, false]);
   });
 });
 

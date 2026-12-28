@@ -67,6 +67,18 @@ export function isDocumentAccount(
   );
 }
 
+/** Kur farkı bu hesapların kendisine yazılır; altlarına hesap açılırsa kayıt reddedilir. */
+const SYSTEM_POSTED_CODES = ['646', '656'];
+
+/** Yalnızca belgede kategori olan ana hesap bölünebilir: 770 → 770.01. */
+export function canHaveSubAccounts(account: { code: string; type: AccountType }): boolean {
+  return (
+    /^\d{3}$/.test(account.code) &&
+    !SYSTEM_POSTED_CODES.includes(account.code) &&
+    DOCUMENT_DIRECTIONS.some((direction) => isDocumentAccount(direction, account))
+  );
+}
+
 // --- Belge girişi ---
 export const documentLineInputSchema = z
   .object({

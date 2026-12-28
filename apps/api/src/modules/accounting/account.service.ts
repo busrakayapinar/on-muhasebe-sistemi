@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import type { Account } from '@on-muhasebe/shared';
+import { type Account, canHaveSubAccounts, type CreateSubAccountInput } from '@on-muhasebe/shared';
 import { and, eq, sql } from 'drizzle-orm';
 import type { CompanyScope } from '../../common/access/company-scope';
+import { AppException } from '../../common/errors/app.exception';
 import { AuditService } from '../../common/audit/audit.service';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { accounts } from '../../infrastructure/database/schema';
+import { accounts, bankRules, journalLines } from '../../infrastructure/database/schema';
 import type { Transaction } from '../../infrastructure/database/tenant-context';
 import { DEFAULT_ACCOUNTS } from './default-accounts';
-import { accountMissing } from './journal.errors';
+import { accountMissing, invalidField } from './journal.errors';
 
 @Injectable()
 export class AccountService {
@@ -66,6 +67,72 @@ export class AccountService {
       after: { inserted },
     });
     return { data: await this.find(tx, scope) };
+  }
+
+  /**
+   * Kullanıcının kendi alt hesabı. Alt hesabı olan hesaba doğrudan kayıt yapılamadığından, kaydı
+   * veya kuralı olan hesap ilk kez bölünemez: taslakları ve ters kayıtları çalışmaz olurdu.
+   */
+  async split(
+    tx: Transaction,
+    scope: CompanyScope,
+    { parentId, name }: CreateSubAccountInput,
+  ): Promise<Account> {
+    await this.lock(tx, scope);
+    const own = and(eq(accounts.tenantId, scope.tenantId), eq(accounts.companyId, scope.companyId));
+    // Yeni fiş satırı bu satırı paylaşımlı kilitler; kilit alındıktan sonra hesaba kayıt giremez.
+    const [parent] = await tx
+      .select()
+      .from(accounts)
+      .where(and(own, eq(accounts.id, parentId)))
+      .for('update');
+    if (!parent) throw invalidField('parentId', 'NOT_FOUND', 'Hesap bulunamadı.');
+    if (!parent.isActive || !canHaveSubAccounts(parent)) {
+      throw invalidField('parentId', 'NOT_ALLOWED', 'Bu hesabın altına hesap açılamaz.');
+    }
+    const [child] = await tx
+      .select({ id: accounts.id })
+      .from(accounts)
+      .where(and(own, eq(accounts.parentId, parent.id)))
+      .limit(1);
+    if (!child && (await this.isUsed(tx, scope, parent.id))) {
+      throw new AppException(
+        409,
+        'ACCOUNT_IN_USE',
+        `${parent.code} hesabında kayıt veya banka kuralı var; altına hesap açılamaz.`,
+      );
+    }
+    const { id } = await this.createSubAccount(tx, scope, parent.code, name);
+    await this.audit.record(tx, {
+      action: 'account.created',
+      entityType: 'account',
+      entityId: id,
+      actorUserId: scope.userId,
+      tenantId: scope.tenantId,
+      companyId: scope.companyId,
+      after: { parentCode: parent.code, name },
+    });
+    const created = (await this.find(tx, scope)).find((account) => account.id === id);
+    if (!created) throw new Error('Alt hesap okunamadı');
+    return created;
+  }
+
+  private async isUsed(tx: Transaction, scope: CompanyScope, id: string): Promise<boolean> {
+    for (const table of [journalLines, bankRules]) {
+      const [row] = await tx
+        .select({ id: table.id })
+        .from(table)
+        .where(
+          and(
+            eq(table.tenantId, scope.tenantId),
+            eq(table.companyId, scope.companyId),
+            eq(table.accountId, id),
+          ),
+        )
+        .limit(1);
+      if (row) return true;
+    }
+    return false;
   }
 
   /** Üst hesabın altına sıradaki alt hesabı açar: 102 → 102.01, 102.02 … */
