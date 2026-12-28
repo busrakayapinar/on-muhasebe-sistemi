@@ -240,6 +240,7 @@ export class ImportService {
         ),
       );
     const accountsByCode = new Map(accountRows.map((row) => [row.code, row]));
+    const parentIds = new Set(accountRows.map(({ parentId }) => parentId));
     const treasuries = await tx
       .select()
       .from(treasuryAccounts)
@@ -289,6 +290,8 @@ export class ImportService {
         : null;
       if (account && direction && !isDocumentAccount(direction, account)) {
         reader.fail('accountCode', 'NOT_ALLOWED');
+      } else if (account && parentIds.has(account.id)) {
+        reader.fail('accountCode', 'HAS_SUB_ACCOUNTS');
       }
 
       const rateText = reader.text('vatRate').replace(/[%\s]/g, '');

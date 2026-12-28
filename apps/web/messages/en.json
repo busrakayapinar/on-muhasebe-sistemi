@@ -108,7 +108,9 @@
     "monthlyPriceHint": "A plan without a price is not sold. It must match the price at the payment provider.",
     "providerPlanRef": "Provider plan code (optional)",
     "providerPlanRefHint": "Reference code of the pricing plan in iyzico.",
-    "legalVersion": "Legal consent"
+    "legalVersion": "Legal consent",
+    "parentId": "Main account",
+    "accountName": "Sub-account name"
   },
   "FieldErrors": {
     "fullName": "Enter your full name.",
@@ -162,7 +164,8 @@
     "monthlyOcrLimit": "Enter a whole number of 1 or more.",
     "storageLimitBytes": "Enter a whole number of 1 or more.",
     "monthlyPrice": "Enter an amount above zero or leave it empty.",
-    "legalVersion": "Accept the terms to continue."
+    "legalVersion": "Accept the terms to continue.",
+    "parentId": "Choose a main account."
   },
   "Errors": {
     "NETWORK": "The server could not be reached. Check your connection and try again.",
@@ -244,7 +247,8 @@
     "EINVOICE_UNAVAILABLE": "The e-invoice service is unavailable. Try again later.",
     "EINVOICE_ALREADY_SENT": "This invoice has already been sent.",
     "EINVOICE_NOT_READY": "Only approved sales invoices with both tax numbers can be sent.",
-    "FEATURE_DISABLED": "This section is not open for your account yet."
+    "FEATURE_DISABLED": "This section is not open for your account yet.",
+    "ACCOUNT_IN_USE": "This account already has entries or a bank rule, so it cannot be split. Choose an unused main account."
   },
   "Login": {
     "title": "Sign in",
@@ -422,7 +426,11 @@
     "LIABILITY": "Liability",
     "EQUITY": "Equity",
     "REVENUE": "Revenue",
-    "EXPENSE": "Expense"
+    "EXPENSE": "Expense",
+    "add": "Add sub-account",
+    "addHint": "Break a category down, for example “Rent” under 770. Once it has sub-accounts, entries go to them instead of the main account.",
+    "create": "Save account",
+    "created": "Account {code} {name} created."
   },
   "Counterparties": {
     "title": "Contacts",
@@ -1006,7 +1014,8 @@
       "RATE_OR_REASON": "enter a VAT rate or a reason for no VAT",
       "CARD_OR_TREASURY": "enter a contact or a cash/bank account",
       "CURRENCY_MISMATCH": "the account has a different currency",
-      "BEFORE_DOCUMENT": "cannot be before the document date"
+      "BEFORE_DOCUMENT": "cannot be before the document date",
+      "HAS_SUB_ACCOUNTS": "has sub-accounts; use the code of one of them (example 770.01)"
     }
   },
   "DocumentFiles": {

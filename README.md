@@ -2,6 +2,8 @@
 
 Bu paket, **Finans_SaaS_Antigravity_Yol_Haritasi** projesinin **Antigravity IDE** üzerinde **minimum token tüketimi, maksimum kod kalitesi ve sıfır bağlam şişmesi** ile geliştirilmesi için yeniden yapılandırılmış profesyonel mimari ve faz paketidir.
 
+**Programı kullanacaksanız buradan başlayın:** [Kullanım Kılavuzu](docs/KULLANIM_KILAVUZU.md)
+
 ## Önceki Pakete Göre Neler İyileştirildi?
 
 1. **Token Dostu Faz Parçalama (12 Bağımsız Faz Dosyası):** Tek parça 17 KB'lık `ROADMAP.md` yerine, her biri kendi bağlamında çalıştırılabilen `phases/faz-01` .. `phases/faz-12` dosyaları oluşturuldu. Böylece Antigravity her oturumda yalnızca 2-3 KB'lık ilgili faz dosyasını okur.

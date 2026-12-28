@@ -18,6 +18,7 @@
 6. **Cari arama `POST .../counterparties/search` ucudur.** Aranan metin VKN olabilir ve URL'ye kişisel veri yazılmaz.
 7. **VKN, TCKN ve IBAN** kontrol hanesiyle doğrulanır; aynı kural şirket vergi numarasında da geçerlidir.
 8. **Şirket ana para birimi** TRY, USD, EUR veya GBP olabilir.
+9. **Kullanıcı yalnızca belge kategorilerini böler** (770 → 770.01). Sistemin kendisine kayıt yaptığı hesaplar (120, 191, 646 gibi) bölünemez. Kaydı veya banka kuralı olan hesap da ilk kez bölünemez: alt hesabı olan hesaba kayıt yapılamadığından eski taslaklar onaylanamaz, ters kayıt alınamazdı. (28.12.2026)
 
 ## Alternatifler ve Neden Elendikleri
 

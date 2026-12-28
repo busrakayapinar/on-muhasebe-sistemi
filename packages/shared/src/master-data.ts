@@ -29,6 +29,10 @@ export const accountSchema = z
   .strict();
 export type Account = z.infer<typeof accountSchema>;
 export const accountListSchema = z.object({ data: z.array(accountSchema) });
+export const createSubAccountSchema = z
+  .object({ parentId: uuidSchema, name: z.string().trim().min(2).max(120) })
+  .strict();
+export type CreateSubAccountInput = z.infer<typeof createSubAccountSchema>;
 
 // --- Cari kartlar ---
 export const MAX_TAGS = 10;

@@ -53,6 +53,14 @@ const at = (company: Company, path: string) => `/companies/${company.id}${path}`
 const addCard = async (browser: Browser, company: Company, body: object = card) =>
   (await browser.post(at(company, '/counterparties'), body).then(expectStatus(201)))
     .body as Counterparty;
+const accountId = async (code: string, company = first): Promise<string> => {
+  const { body } = await a.browser.get(at(company, '/accounts')).then(expectStatus(200));
+  const account = (body.data as Account[]).find((item) => item.code === code);
+  if (!account) throw new Error(`Hesap yok: ${code}`);
+  return account.id;
+};
+const split = async (browser: Browser, code: string, name: string) =>
+  browser.post(at(first, '/accounts'), { parentId: await accountId(code), name });
 const search = async (browser: Browser, body: object = {}, company = first) =>
   (await browser.post(at(company, '/counterparties/search'), body).then(expectStatus(200))).body;
 const taxRates = async (date?: string): Promise<TaxRate[]> =>
@@ -246,6 +254,7 @@ describe('yetki', () => {
     await search(browser);
     await browser.post(at(first, '/counterparties'), plain).then(expectStatus(cardStatus));
     await browser.post(at(first, '/accounts/load-defaults')).then(expectStatus(taxStatus));
+    await split(browser, '770', 'Kira').then(expectStatus(taxStatus === 200 ? 201 : 403));
     await browser
       .post(at(first, '/exchange-rates'), { currency: 'USD', rate: '50', rateDate: '2026-01-05' })
       .then(expectStatus(taxStatus));
@@ -260,11 +269,105 @@ describe('yetki', () => {
   });
 });
 
+describe('alt hesap', () => {
+  const line = (accountId: string, side: 'DEBIT' | 'CREDIT') => ({
+    side,
+    accountId,
+    amount: '100',
+    currency: 'TRY',
+  });
+  const draft = (debit: string, credit: string) =>
+    a.browser.post(at(first, '/journal-entries'), {
+      transactionDate: '2026-03-10',
+      description: 'Deneme fişi',
+      lines: [line(debit, 'DEBIT'), line(credit, 'CREDIT')],
+    });
+
+  it('sıradaki kodu verir; kayıt artık ana hesaba değil alt hesaba yapılır', async () => {
+    const rent = (await split(a.browser, '770', 'Kira').then(expectStatus(201))).body as Account;
+    expect(rent).toMatchObject({ code: '770.01', name: 'Kira', type: 'EXPENSE', isSystem: false });
+    const [second, third] = await Promise.all([
+      split(a.browser, '770', 'Aidat'),
+      split(a.browser, '770', 'Temizlik'),
+    ]);
+    expect([second.body.code, third.body.code].sort()).toEqual(['770.02', '770.03']);
+    const credit = await accountId('500');
+    await draft(rent.id, credit).then(expectStatus(201));
+    // Kayıt girdikten sonra da yeni alt hesap açılabilir.
+    await split(a.browser, '770', 'Kargo').then(expectStatus(201));
+    const main = await draft(await accountId('770'), credit);
+    expect([main.status, main.body.code]).toEqual([422, 'ACCOUNT_NOT_POSTABLE']);
+  });
+
+  it('alt hesabı olan hesabı toplu aktarma ve banka kuralı da kabul etmez', async () => {
+    await split(a.browser, '770', 'Kira').then(expectStatus(201));
+    await addCard(a.browser, first);
+    const row = {
+      direction: 'Gider',
+      documentDate: '10.03.2026',
+      counterparty: card.name,
+      description: 'Kira',
+      netAmount: '100',
+      vatRate: '20',
+    };
+    const preview = await a.browser
+      .post(at(first, '/imports/preview'), {
+        kind: 'DOCUMENTS',
+        rows: ['770', '770.01'].map((accountCode, i) => ({
+          row: i + 2,
+          values: { ...row, accountCode },
+        })),
+      })
+      .then(expectStatus(200));
+    expect(preview.body.errors).toEqual([
+      { row: 2, field: 'accountCode', issue: 'HAS_SUB_ACCOUNTS' },
+    ]);
+    const rule = await a.browser.post(at(first, '/bank-rules'), {
+      name: 'Kira',
+      keyword: 'kira',
+      direction: 'INCOMING',
+      accountId: await accountId('770'),
+      taxCode: 'KDV_GENEL',
+    });
+    expect([rule.status, rule.body.details[0].issue]).toEqual([400, 'HAS_SUB_ACCOUNTS']);
+  });
+
+  it('kaydı veya banka kuralı olan hesabı bölmez', async () => {
+    await draft(await accountId('770'), await accountId('500')).then(expectStatus(201));
+    await a.browser
+      .post(at(first, '/bank-rules'), {
+        name: 'Reklam',
+        keyword: 'reklam',
+        direction: 'INCOMING',
+        accountId: await accountId('760'),
+        taxCode: 'KDV_GENEL',
+      })
+      .then(expectStatus(201));
+    for (const code of ['770', '760']) {
+      const response = await split(a.browser, code, 'Kira');
+      expect([response.status, response.body.code]).toEqual([409, 'ACCOUNT_IN_USE']);
+    }
+  });
+
+  it('sistemin kayıt yaptığı hesabı ve başka şirketin hesabını kabul etmez', async () => {
+    for (const code of ['102', '120', '191', '320', '391', '646', '77']) {
+      expect((await split(a.browser, code, 'Kira')).status).toBe(400);
+    }
+    const foreign = await accountId('770', second);
+    const response = await a.browser.post(at(first, '/accounts'), {
+      parentId: foreign,
+      name: 'Kira',
+    });
+    expect(response.status).toBe(400);
+  });
+});
+
 describe('izolasyon', () => {
   const routes = (company: Company, id: string) =>
     [
       ['get', at(company, '/accounts'), undefined],
       ['post', at(company, '/accounts/load-defaults'), undefined],
+      ['post', at(company, '/accounts'), { parentId: id, name: 'Kira' }],
       ['post', at(company, '/counterparties/search'), {}],
       ['post', at(company, '/counterparties'), plain],
       ['get', at(company, `/counterparties/${id}`), undefined],

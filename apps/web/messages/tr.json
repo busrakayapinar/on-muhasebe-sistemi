@@ -108,7 +108,9 @@
     "monthlyPriceHint": "Boş bırakılan plan satılmaz. Ödeme sağlayıcısındaki fiyatla aynı olmalı.",
     "providerPlanRef": "Sağlayıcı plan kodu (isteğe bağlı)",
     "providerPlanRefHint": "iyzico’daki ödeme planının referans kodu.",
-    "legalVersion": "Yasal metin onayı"
+    "legalVersion": "Yasal metin onayı",
+    "parentId": "Ana hesap",
+    "accountName": "Alt hesap adı"
   },
   "FieldErrors": {
     "fullName": "Adınızı ve soyadınızı yazın.",
@@ -162,7 +164,8 @@
     "monthlyOcrLimit": "1 veya daha büyük bir tam sayı yazın.",
     "storageLimitBytes": "1 veya daha büyük bir tam sayı yazın.",
     "monthlyPrice": "Sıfırdan büyük bir tutar yazın veya boş bırakın.",
-    "legalVersion": "Devam etmek için metni onaylayın."
+    "legalVersion": "Devam etmek için metni onaylayın.",
+    "parentId": "Bir ana hesap seçin."
   },
   "Errors": {
     "NETWORK": "Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.",
@@ -244,7 +247,8 @@
     "EINVOICE_UNAVAILABLE": "e-Fatura hizmetine şu anda ulaşılamıyor. Biraz sonra tekrar deneyin.",
     "EINVOICE_ALREADY_SENT": "Bu fatura zaten gönderilmiş.",
     "EINVOICE_NOT_READY": "Yalnızca vergi numaraları tamam olan onaylı satış faturası gönderilebilir.",
-    "FEATURE_DISABLED": "Bu bölüm hesabınız için henüz açılmadı."
+    "FEATURE_DISABLED": "Bu bölüm hesabınız için henüz açılmadı.",
+    "ACCOUNT_IN_USE": "Bu hesapta kayıt veya banka kuralı var; altına hesap açılamaz. Kullanılmamış bir ana hesap seçin."
   },
   "Login": {
     "title": "Giriş yap",
@@ -422,7 +426,11 @@
     "LIABILITY": "Borç",
     "EQUITY": "Öz kaynak",
     "REVENUE": "Gelir",
-    "EXPENSE": "Gider"
+    "EXPENSE": "Gider",
+    "add": "Alt hesap ekle",
+    "addHint": "Kategoriyi ayrıntılandırın: örneğin 770 altına “Kira”. Alt hesap açılınca kayıtlar ana hesaba değil alt hesaplara yapılır.",
+    "create": "Hesabı kaydet",
+    "created": "{code} {name} hesabı açıldı."
   },
   "Counterparties": {
     "title": "Cari kartlar",
@@ -1006,7 +1014,8 @@
       "RATE_OR_REASON": "KDV oranı veya KDV olmama nedeni yazılmalı",
       "CARD_OR_TREASURY": "cari kart veya kasa/banka yazılmalı",
       "CURRENCY_MISMATCH": "hesabın para birimi farklı",
-      "BEFORE_DOCUMENT": "belge tarihinden önce olamaz"
+      "BEFORE_DOCUMENT": "belge tarihinden önce olamaz",
+      "HAS_SUB_ACCOUNTS": "alt hesapları var; alt hesabın kodunu yazın (örnek 770.01)"
     }
   },
   "DocumentFiles": {

@@ -1,38 +1,47 @@
 # Barındırma Seçimi
 
-Araştırma tarihi: 28.12.2026. Fiyatlar aylık ve KDV hariçtir; sipariş öncesi yeniden bakılmalıdır. Sağlayıcıların hizmet kalitesi denenmedi; bilgiler kendi sayfalarındandır (Hetzner hariç).
+Araştırma tarihi: 28.12.2026. Bilgiler sağlayıcıların kendi sayfalarındandır; hizmetler denenmedi. Fiyatlar aylık ve KDV hariçtir, sipariş anında yeniden bakılmalıdır.
 
 ## Öneri
 
-**Veri Türkiye'de kalsın.** Yurt dışı sunucuda kişisel veri aktarımı gündeme gelir; standart sözleşme yapılırsa imzadan sonra 5 iş günü içinde KVKK'ya bildirilir. Bildirmemenin 2026 cezası 90.308 – 1.806.377 TL'dir. `[UZMAN ONAYI]`
+Veri Türkiye'de kalır; yurt dışı aktarım bildirimi gündeme gelmez. Son karar `[UZMAN ONAYI]`.
 
-**Boyut: 8 vCPU, 16 GB.** Alt sınır 4 çekirdek ve 8 GB'tır; iki API kopyası, belge okuma ve veritabanı aynı makinede çalıştığı için pilotta pay bırakılır.
+| Parça | Seçim | Fiyat |
+|---|---|---|
+| Sunucu | [sunucu.com.tr Bulut Sunucu #3](https://sunucu.com.tr/bulut-sunucu): 8 vCPU, 16 GB, 240 GB NVMe, **konum Türkiye**, Ubuntu 24.04 | 2.247 TL |
+| Belge deposu | [sunucu.com.tr Object Storage](https://sunucu.com.tr/nesne-depolama) 100 GB, **konum Türkiye** | 361 TL |
+| Yedek deposu | [Tres Object Storage](https://tresteknoloji.com/en/object-storage), ayrı sağlayıcı | 0,035 USD/GB; 20 GB için ~0,70 USD |
 
-| Seçenek | 8 vCPU / 16 GB | Disk | Konum | Not |
-|---|---|---|---|---|
-| [Noma Bilişim](https://nomabilisim.com/bulut-sunucu) | 49,90 USD | 200 GB | İstanbul | ISO 27001 belgeli veri merkezi, günlük yedek (3 gün) ve DDoS koruması dahil |
-| [sunucu.com.tr](https://sunucu.com.tr/bulut-sunucu) | 2.247 TL | 240 GB NVMe | Türkiye veya Fransa | Siparişte Türkiye seçilmeli; yedek ve gelişmiş güvenlik duvarı ek ücretli |
-| [Hetzner CPX42](https://trackvps.com/hetzner-cloud-pricing) | ~69,49 EUR | 320 GB | Almanya | Üçüncü taraf fiyat bilgisi; yurt dışı aktarım yükümlülüğü doğurur |
+Toplam yaklaşık 2.610 TL + KDV.
 
-İlk aday Noma Bilişim: verinin Türkiye'de kaldığını ve ISO 27001 belgesini açıkça yazıyor. Yedek aday sunucu.com.tr.
+## Neden sunucu.com.tr
 
-## Açık kalan: dosya deposu
+| Gereken | Durum |
+|---|---|
+| Veri yalnızca Türkiye'de | [Sözleşmede yazılı](https://sunucu.com.tr/veri-isleme-sozlesmesi) (m. 4.5); alt veri işleyen yok (m. 4.6) |
+| KVKK veri işleme sözleşmesi | Hazır; sipariş sonrası panelden imzalanıyor |
+| İhlal bildirimi | En geç 24 saat |
+| ISO 27001 | İki veri merkezinde de var (belge veri merkezine ait) |
+| İmzalı adres, CORS, sürümleme, yaşam döngüsü | [Destekleniyor](https://sunucu.com.tr/nesne-depolama/belgeler/s3-uyumlulugu) |
+| Bucket başına ayrı anahtar | Var |
 
-Uygulama ayrı bir S3 deposu ister (`canliya-alma.md`, bölüm 3). Türkiye'de veri tuttuğunu yazan aday [Narbulut](https://narbulut.com/en/narbulut-object-storage-service-noss-s3/); fiyatı, sürümleme ve silme kilidi desteği sayfasında yok. **Bu yanıt gelmeden sunucu satın alınmamalı.**
+Yedek için Tres: Object Lock COMPLIANCE kipi, silme yetkisi olmayan anahtar ve taahhütsüz ödeme sunduğunu yazıyor. sunucu.com.tr yalnızca GOVERNANCE kipini destekliyor.
 
-## Sağlayıcılara gönderilecek sorular
+[Noma Bilişim](https://nomabilisim.com/bulut-sunucu) (49,90 USD, günlük yedek dahil) yedek aday: incelenen sayfalarında nesne deposu ve hazır veri işleme sözleşmesi görülmedi.
 
-Sunucu:
+## Bilinen sınırlar
 
-1. Sunucu ve yedekler yalnızca Türkiye'de mi tutuluyor? Sözleşmeye yazılıyor mu?
-2. KVKK veri işleme sözleşmesi imzalıyor musunuz? Alt yükleniciler kimler?
-3. Disk şifrelemesi var mı, yoksa biz LUKS kurabilir miyiz?
-4. Güncel ISO 27001 belgesi, SLA oranı ve kesinti tazminatı nedir?
-5. vCPU'lar ayrılmış mı, paylaşımlı mı?
+- vCPU'lar paylaşımlıdır. Yük testi sunucuda tekrarlanır; hedef tutmazsa paket büyütülür.
+- Sunucu diskinin şifreli olduğu yazmıyor. Veritabanı diski kurulumda LUKS ile şifrelenir.
+- Belge anahtarı eski sürümleri silebiliyor; `canliya-alma.md` bölüm 3'teki "sürüm silme yetkisi yok" şartı bu sağlayıcıda karşılanmayabilir. Object Lock ile denenir.
+- Belge bucket'ının anahtarına IP kısıtı **konmaz**: kısıt, tarayıcının kullandığı imzalı adresleri de engeller.
 
-Dosya deposu:
+## Hesap sahibinin yapacakları
 
-1. S3 imzalı adres (presigned URL), CORS ve sürümleme destekleniyor mu?
-2. Object Lock (silmeye karşı kilit) var mı?
-3. İki ayrı bucket için yetkisi sınırlı ayrı anahtarlar verilebiliyor mu?
-4. GB ve trafik ücreti nedir? Veri hangi şehirde?
+1. sunucu.com.tr'de şirket adına hesap açıp iki adımlı doğrulamayı etkinleştirin.
+2. Sunucuyu ve Object Storage 100 GB paketini **Türkiye** konumuyla, aylık olarak sipariş edin.
+3. Panelden veri işleme sözleşmesini hukukçu onayından sonra imzalayın (Sunucu ve Object Storage için ayrı metin var).
+4. Tres'te hesap açın.
+5. Alan adını alın.
+
+Anahtar ve parolalar sohbete, e-postaya veya depoya yazılmaz; `production.env` dosyasına hesap sahibi girer.
